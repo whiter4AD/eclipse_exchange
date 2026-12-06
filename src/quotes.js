@@ -2,7 +2,9 @@
 // Подключается из index.js одной строкой (см. инструкцию), старые обработчики ниже по файлу
 // для /api/exchange, /api/buy, /api/deposit и отзывов перекрываются этим модулем.
 const https = require('https');
+const promo = require('./promo');
 
+const BUY_MARKUP = Number(process.env.BUY_MARKUP_RUB ?? 15);   // покупка за ₽: курс выше рыночного на 15 ₽
 const SPREAD = Number(process.env.SPREAD_RUB ?? 0);   // наценка к рыночному курсу, ₽ (0 = клиент получает рыночный курс)
 const TTL_SEC = 600;          // котировка живёт 10 минут
 const REUSE_MIN_LEFT = 30;    // отдаём ту же котировку, пока до конца > 30 сек
@@ -67,12 +69,18 @@ const SOURCES = [
 const TON_SOURCES = [
   ['okx', async () => Number((await httpJson('https://www.okx.com/api/v5/market/ticker?instId=TON-USDT')).data[0].last)],
   ['bybit', async () => Number((await httpJson('https://api.bybit.com/v5/market/tickers?category=spot&symbol=TONUSDT')).result.list[0].lastPrice)],
+  ['gate', async () => Number((await httpJson('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=TON_USDT'))[0].last)],
+  ['kucoin', async () => Number((await httpJson('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=TON-USDT')).data.price)],
+  ['mexc', async () => Number((await httpJson('https://api.mexc.com/api/v3/ticker/price?symbol=TONUSDT')).price)],
+  ['binance', async () => Number((await httpJson('https://api.binance.com/api/v3/ticker/price?symbol=TONUSDT')).price)],
+  ['coinbase', async () => Number((await httpJson('https://api.coinbase.com/v2/prices/TON-USD/spot')).data.amount)],
   ['coingecko', async () => (await httpJson('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd'))['the-open-network'].usd],
 ];
-let tonCache = { v: null, at: 0 };
+let tonCache = { v: null, at: 0 }, tonFailAt = 0;
 async function getTon() {
   if (process.env.MARKET_TON_USDT_OVERRIDE) return Number(process.env.MARKET_TON_USDT_OVERRIDE);
   if (tonCache.v && Date.now() - tonCache.at < CACHE_MS) return tonCache.v;
+  if (!tonCache.v && Date.now() - tonFailAt < 20000) return null;   // недавно все источники не ответили — не долбим их каждый запрос
   for (const [name, fn] of TON_SOURCES) {
     try {
       const v = Number(await fn());
@@ -81,6 +89,7 @@ async function getTon() {
       console.warn(`[rates] TON ${name}: отклонено (${v})`);
     } catch (e) { console.warn(`[rates] TON ${name} failed: ${e.message}`); }
   }
+  if (!tonCache.v) { tonFailAt = Date.now(); console.error('[rates] TON: ни один источник не ответил'); }
   return tonCache.v || null;
 }
 
@@ -155,7 +164,13 @@ async function getQuote(query, bot, tgId) {
   await ensureTable(query);
   const ex = await query(`SELECT *, ${LEFT} FROM quotes WHERE tg_id=$1 AND expires_at > NOW() + make_interval(secs => $2::double precision)
                           ORDER BY id DESC LIMIT 1`, [tgId, REUSE_MIN_LEFT]);
-  if (ex.rows[0]) return ex.rows[0];
+  if (ex.rows[0]) {
+    if (ex.rows[0].ton_usdt == null) {   // котировка создана, когда курс TON был недоступен: пробуем добавить его сейчас
+      const t = await getTon().catch(() => null);
+      if (t) { const v = Math.round(t * 10000) / 10000; await query('UPDATE quotes SET ton_usdt=$2 WHERE id=$1', [ex.rows[0].id, v]); ex.rows[0].ton_usdt = v; }
+    }
+    return ex.rows[0];
+  }
   const m = { ...(await getMarket(bot)) };
   const adj = Number(await getSetting(query, 'market_adjust', '0')) || 0;   // поправка из админки, ₽
   m.rate = m.rate + adj;
@@ -175,8 +190,15 @@ async function loadQuote(query, id, tgId) {
   return r.rows[0] || null;
 }
 
+// Актуальный базовый курс продажи (без персональной комиссии) — для уведомлений о курсе
+async function currentRates(query, bot) {
+  const m = await getMarket(bot), adj = Number(await getSetting(query, 'market_adjust', '0')) || 0;
+  const sell = round2(m.rate + adj - SPREAD), ton = await getTon().catch(() => null);
+  return { sell, ton_usdt: ton, sell_ton: ton ? round2(ton * sell) : null };
+}
+
 const EXPIRED = { error: 'Курс обновился. Проверьте сумму и повторите', code: 'QUOTE_EXPIRED' };
-const CHECK_RE = /^https?:\/\/(?:www\.)?(?:t|telegram)\.me\/(?:xrocket|tonrocketbot|cryptobot|send)(?:[/?]|$)/i;
+const CHECK_RE = /^https?:\/\/(?:www\.)?(?:t|telegram)\.me\/(?:xrocket|tonrocketbot)(?:[/?]|$)/i;
 
 let historyStarted = false;
 async function recordRate(query, bot) {
@@ -207,10 +229,11 @@ function register(d) {
     const q = await getQuote(query, bot, user.tg_id);
     const sell = await getEffectiveRate(user, Number(q.sell_rate), 'sell');
     const buy = await getEffectiveRate(user, Number(q.buy_rate), 'buy');
-    res.json({ id: q.id, seconds_left: Math.max(0, Math.floor(Number(q.left))),
+    const pr = await promo.activePromo(query, user.tg_id).catch(() => null);
+    res.json({ promo: pr, id: q.id, seconds_left: Math.max(0, Math.floor(Number(q.left))),
       base_sell: Number(q.sell_rate), base_buy: Number(q.buy_rate),
       sell_rate: round2(sell.rate), buy_rate: round2(buy.rate),
-      hc_discount: HC_DISCOUNT, hc_min_rub: HC_MIN_RUB, min_amount: MIN_AMOUNT,
+      rub_buy_rate: round2(Number(q.market) + BUY_MARKUP), hc_discount: HC_DISCOUNT, hc_min_rub: HC_MIN_RUB, min_amount: MIN_AMOUNT,
       ton_usdt: q.ton_usdt ? Number(q.ton_usdt) : null, updated_at: q.created_at });
   }));
 
@@ -230,7 +253,7 @@ function register(d) {
     const hc = req.body.high_check === true;
     if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ error: 'Некорректная сумма' });
     if (!check_url || typeof check_url !== 'string' || !CHECK_RE.test(check_url.trim()))
-      return res.status(400).json({ error: 'Приложите ссылку на чек xRocket или Crypto Bot' });
+      return res.status(400).json({ error: 'Приложите ссылку на чек xRocket' });
     if (!requisites || requisites.trim().length < 5) return res.status(400).json({ error: 'Укажите реквизиты' });
     const gate = await orderGate(user); if (gate) return res.status(gate.status).json(gate.body);
     const q = await loadQuote(query, quote_id, user.tg_id);
@@ -239,7 +262,10 @@ function register(d) {
     if (!unit) return res.status(503).json({ error: 'Курс TON временно недоступен, попробуйте позже' });
     const baseU = Number(q.sell_rate);                                 // базовый курс за 1 USDT
     const eff = await getEffectiveRate(user, baseU, 'sell');
-    const rateU = round2(eff.rate), refTgId = eff.refTgId;             // курс за 1 USDT с учётом реферала
+    const rateU0 = round2(eff.rate), refTgId = eff.refTgId;            // курс за 1 USDT с учётом реферала
+    const pr = await promo.activePromo(query, user.tg_id).catch(() => null);
+    const bonusU = pr ? pr.bonus_rub : 0;                              // бонус промокода, ₽ за 1 USDT
+    const rateU = round2(rateU0 + bonusU);
     const rateRef = round2(unit * rateU);                              // курс за 1 монету
     const rate = hc ? round2(rateRef * (1 - HC_DISCOUNT)) : rateRef;   // скидка High-check не входит в доход реферера
     const rub = amount * rate, usdtEq = amount * unit;
@@ -247,12 +273,17 @@ function register(d) {
     if (hc && rub < HC_MIN_RUB) return res.status(400).json({ error: `High-check: выплата от ${HC_MIN_RUB.toLocaleString('ru-RU')} ₽` });
     const dup = await query("SELECT 1 FROM orders WHERE check_url=$1 AND status<>'cancelled' LIMIT 1", [check_url.trim()]);
     if (dup.rows[0]) return res.status(400).json({ error: 'Этот чек уже использован в другой заявке' });
-    const refEarnRub = refTgId ? Number((usdtEq * (baseU - rateU)).toFixed(2)) : 0;
+    const refEarnRub = refTgId ? Number((usdtEq * (baseU - rateU0)).toFixed(2)) : 0;
     const refEarnUsdt = refTgId ? Number((refEarnRub / baseU).toFixed(2)) : 0;
-    const r = await query(`INSERT INTO orders (tg_id,type,usdt,rub,requisites,check_url,ref_tg_id,ref_earn,ref_earn_usdt,high_check,asset,amount)
-      VALUES ($1,'exchange',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [user.tg_id, usdtEq, rub, requisites.trim(), check_url.trim(), refTgId, refEarnRub, refEarnUsdt, hc, asset, amount]);
-    const order = r.rows[0];
+    if (pr && !(await promo.claim(query, pr.code, user.tg_id))) return res.status(409).json({ error: 'Промокод больше недоступен. Проверьте курс и повторите', code: 'PROMO_GONE' });
+    let order;
+    try {
+      const r = await query(`INSERT INTO orders (tg_id,type,usdt,rub,requisites,check_url,ref_tg_id,ref_earn,ref_earn_usdt,high_check,asset,amount)
+        VALUES ($1,'exchange',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [user.tg_id, usdtEq, rub, requisites.trim(), check_url.trim(), refTgId, refEarnRub, refEarnUsdt, hc, asset, amount]);
+      order = r.rows[0];
+    } catch (e) { if (pr) await promo.release(query, pr.code, user.tg_id).catch(() => {}); throw e; }
+    if (pr) { await promo.attach(query, pr.code, bonusU * unit, user.tg_id, order.id).catch(e => console.error('promo attach:', e.message)); order.promo_code = pr.code; }
     if (refTgId && refEarnUsdt > 0) await query('UPDATE users SET balance=balance+$1 WHERE tg_id=$2', [refEarnUsdt, refTgId]);
     {
       const t = managerOrderTexts({ hc, asset, user, order, amount, usdtEq, rub, rate, requisites: requisites.trim(), check: check_url.trim() });
@@ -260,6 +291,36 @@ function register(d) {
       const kb = /^https:\/\//.test(base) ? { reply_markup: { inline_keyboard: [[{ text: 'Открыть заявку', web_app: { url: `${base}/admin.html?order=${order.id}` } }]] } } : {};
       for (const aid of adminIds()) sendRich(bot, aid, t.html, t.plain, kb).catch(e => console.error('Exchange notify error:', e.message));
     }
+    res.json({ success: true, order });
+  }));
+
+  // Покупка USDT / TON за ₽: клиент указывает кошелёк, оператор присылает реквизиты для оплаты
+  const WALLET_RE = { TRC20: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, BEP20: /^0x[a-fA-F0-9]{40}$/, TON: /^(?:[EU]Q|kQ|0Q)[A-Za-z0-9_-]{46}$|^-?\d:[a-fA-F0-9]{64}$/ };
+  app.post('/api/exchange/buy', authMiddleware, wrap(async (req, res) => {
+    const user = await upsertUser(req.tgUser);
+    const asset = req.body.asset === 'TON' ? 'TON' : 'USDT';
+    const network = asset === 'TON' ? 'TON' : (req.body.network === 'BEP20' ? 'BEP20' : 'TRC20');
+    const address = String(req.body.address || '').trim(), rubIn = Number(req.body.rub);
+    if (!Number.isFinite(rubIn) || rubIn <= 0) return res.status(400).json({ error: 'Некорректная сумма' });
+    if (!WALLET_RE[network].test(address)) return res.status(400).json({ error: `Неверный адрес кошелька для сети ${network}` });
+    const gate = await orderGate(user); if (gate) return res.status(gate.status).json(gate.body);
+    const q = await loadQuote(query, req.body.quote_id, user.tg_id);
+    if (!q) return res.status(409).json(EXPIRED);
+    const unit = asset === 'TON' ? Number(q.ton_usdt) : 1;
+    if (!unit) return res.status(503).json({ error: 'Курс TON временно недоступен, попробуйте позже' });
+    const rate = round2(unit * round2(Number(q.market) + BUY_MARKUP));      // ₽ за 1 монету
+    const amount = Math.floor((rubIn / rate) * 100) / 100;                   // сколько монет получит клиент
+    if (amount < MIN_AMOUNT) return res.status(400).json({ error: `Минимальная сумма — ${MIN_AMOUNT} ${asset}` });
+    const rub = round2(amount * rate);
+    const r = await query(`INSERT INTO orders (tg_id,type,usdt,rub,requisites,check_url,asset,amount,dir)
+      VALUES ($1,'exchange',$2,$3,$4,'',$5,$6,'buy') RETURNING *`, [user.tg_id, amount * unit, rub, `${address} | ${network}`, asset, amount]);
+    const order = r.rows[0], code = order.code || order.id;
+    const tag = user.username ? '@' + user.username : (user.first_name || String(user.tg_id)), f = n => Number(n).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const html = `${ce('user')}${esc(tag)}\n${ce('id')}Заявка: #${esc(code)}\n<b>Покупка ${asset} за ₽</b>\n${ce('give')}Платит: ${esc(f(rub))} ₽ (курс ${esc(f(rate))})\n${ce('get')}Получает: ${amount} ${asset}\nСеть: ${network}\nКошелёк: <code>${esc(address)}</code>`;
+    const plain = `${tag}\nЗаявка: #${code}\nПокупка ${asset} за ₽\nПлатит: ${f(rub)} ₽ (курс ${f(rate)})\nПолучает: ${amount} ${asset}\nСеть: ${network}\nКошелёк: ${address}`;
+    const base = webAppUrl ? webAppUrl() : (process.env.WEBAPP_URL || '');
+    const kb = /^https:\/\//.test(base) ? { reply_markup: { inline_keyboard: [[{ text: 'Открыть заявку', web_app: { url: `${base}/admin.html?order=${order.id}` } }]] } } : {};
+    for (const aid of adminIds()) sendRich(bot, aid, html, plain, kb).catch(e => console.error('Buy notify error:', e.message));
     res.json({ success: true, order });
   }));
 
@@ -351,12 +412,12 @@ function register(d) {
   bot.onText(/^\/open\b/, async m => { if (!isAdminId(m.from.id)) return; const ch = await setAccepting(query, bot, true, webAppUrl); bot.sendMessage(m.chat.id, ch ? '✅ Приём заявок открыт, клиентам отправлено уведомление' : 'Приём заявок уже открыт'); });
   bot.onText(/^\/close\b/, async m => { if (!isAdminId(m.from.id)) return; const ch = await setAccepting(query, bot, false, webAppUrl); bot.sendMessage(m.chat.id, ch ? '⛔ Приём заявок закрыт, клиентам отправлено уведомление' : 'Приём заявок уже закрыт'); });
 
-  // Пополнение чеком: xRocket и Crypto Bot (ссылки любого регистра, в т.ч. t.me/send и tonRocketBot)
+  // Пополнение чеком: только xRocket (ссылки любого регистра, в т.ч. tonRocketBot)
   app.post('/api/deposit', authMiddleware, wrap(async (req, res) => {
     const user = await upsertUser(req.tgUser);
     const { check_url, usdt } = req.body;
     if (!check_url || typeof check_url !== 'string') return res.status(400).json({ error: 'Ссылка обязательна' });
-    if (!CHECK_RE.test(check_url.trim())) return res.status(400).json({ error: 'Принимаются только чеки xRocket и Crypto Bot' });
+    if (!CHECK_RE.test(check_url.trim())) return res.status(400).json({ error: 'Принимаются только чеки xRocket' });
     const amount = parseFloat(usdt);
     if (!amount || amount <= 0) return res.status(400).json({ error: 'Укажите сумму' });
     const r = await query(`INSERT INTO orders (tg_id,type,usdt,check_url) VALUES ($1,'deposit',$2,$3) RETURNING *`, [user.tg_id, amount, check_url.trim()]);
@@ -513,4 +574,4 @@ function greetingText(d) {
   return L.join('\n');
 }
 
-module.exports = { register, getGreetingData, greetingText, greetingHtml, emojiId, customEmojiEnabled, esc, ce, adminIds, isAdminId, setAccepting, sendRich, editStatus, messageToHtml, doneNotice, rejectNotice, _test: { median, round2, CHECK_RE } };
+module.exports = { register, currentRates, CHECK_RE, getGreetingData, greetingText, greetingHtml, emojiId, customEmojiEnabled, esc, ce, adminIds, isAdminId, setAccepting, sendRich, editStatus, messageToHtml, doneNotice, rejectNotice, _test: { median, round2, CHECK_RE } };
