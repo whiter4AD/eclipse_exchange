@@ -7,6 +7,7 @@ const round2 = n => Math.round(n * 100) / 100;
 const fmt = n => Number(n).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const maskReq = r => String(r || '').replace(/\d{9,}/g, m => '•••• ' + m.slice(-4));
 const num = o => '#' + (o.code || o.id);   // публичный номер заявки, например #FG418ADF
+const PAY_MIN = Number(process.env.BUY_PAY_MINUTES) || 30;   // сколько минут даётся клиенту на оплату покупки
 const opName = u => (u.username ? '@' + u.username : (u.first_name || 'оператор'));
 
 // ── Схема ─────────────────────────────────────────────────────────────────────
@@ -33,6 +34,14 @@ function initSchema(query) {
       'ALTER TABLE orders ADD COLUMN IF NOT EXISTS operator_name TEXT',
       'ALTER TABLE orders ADD COLUMN IF NOT EXISTS decline_reason TEXT',
       'ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_status INTEGER DEFAULT 1',
+      `ALTER TABLE orders ADD COLUMN IF NOT EXISTS dir TEXT DEFAULT 'sell'`,
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS pay_details TEXT',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS tx_ref TEXT',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS pay_sent_at TIMESTAMPTZ',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS alerted_at TIMESTAMPTZ',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS rating INTEGER',
+      'ALTER TABLE orders ADD COLUMN IF NOT EXISTS rating_comment TEXT',
       `CREATE TABLE IF NOT EXISTS order_parts (id SERIAL PRIMARY KEY, order_id INTEGER, seq INTEGER, amount NUMERIC,
         method TEXT DEFAULT 'СБП', status TEXT DEFAULT 'planned', sent_at TIMESTAMPTZ, confirmed_at TIMESTAMPTZ, note TEXT)`,
       'CREATE INDEX IF NOT EXISTS order_parts_order ON order_parts (order_id)',
@@ -55,7 +64,11 @@ function viewOrder(o, parts, extra = {}, admin = false) {
     id: o.id, code: o.code || null, type: o.type, status: o.status, asset: o.asset || 'USDT', amount, rub: round2(total), rate: amount ? round2(total / amount) : null,
     high_check: !!o.high_check, created_at: o.created_at, accepted_at: o.accepted_at || null, finished_at: o.finished_at || null,
     decline_reason: o.decline_reason || null, operator: o.operator_name || null,
-    requisites: admin ? o.requisites : maskReq(o.requisites),
+    dir: o.dir || 'sell', pay_details: o.pay_details || null, paid_at: o.paid_at || null, tx_ref: o.tx_ref || null,
+    pay_deadline: (o.dir === 'buy' && o.status === 'accepted' && o.pay_details && !o.paid_at && o.pay_sent_at) ? new Date(new Date(o.pay_sent_at).getTime() + PAY_MIN * 60000).toISOString() : null,
+    pay_minutes: PAY_MIN, rating: o.rating == null ? null : Number(o.rating),
+    promo: o.promo_code ? { code: o.promo_code, bonus: Number(o.promo_bonus) || 0 } : null,
+    requisites: admin || o.dir === 'buy' ? o.requisites : maskReq(o.requisites),
     parts: parts.map((p, i) => ({ id: p.id, n: i + 1, amount: Number(p.amount), method: p.method, status: p.status })),
     sent_total: sent, remaining: round2(Math.max(0, total - sent)), ...extra,
   };
@@ -132,6 +145,18 @@ function register(d) {
     res.json({ success: true });
   }));
 
+  // Покупка: клиент отмечает, что оплатил по реквизитам оператора
+  app.post('/api/orders/:id/paid', authMiddleware, wrap(async (req, res) => {
+    const m = await mine(req); if (!m) return res.status(404).json({ error: 'Заявка не найдена' });
+    if (m.o.dir !== 'buy' || m.o.status !== 'accepted' || !m.o.pay_details) return res.status(409).json({ error: 'Сейчас отметить оплату нельзя' });
+    const o = (await query('UPDATE orders SET paid_at=NOW() WHERE id=$1 AND paid_at IS NULL RETURNING *', [m.o.id])).rows[0];
+    if (!o) return res.status(409).json({ error: 'Оплата уже отмечена' });
+    await sys(o.id, `Клиент отметил оплату ${fmt(o.rub)} ₽.`);
+    tellAdmins(o.id, `${ce('done')}<b>Клиент оплатил заявку ${num(o)}</b>\n${esc(fmt(o.rub))} ₽ — проверьте поступление и отправьте ${esc(o.amount)} ${esc(o.asset)}`,
+      `✅ Клиент оплатил заявку ${num(o)}\n${fmt(o.rub)} ₽ — проверьте поступление и отправьте ${o.amount} ${o.asset}`);
+    res.json({ success: true });
+  }));
+
   // Клиент подтверждает (или оспаривает) полученный перевод
   app.post('/api/orders/:id/parts/:pid/confirm', authMiddleware, wrap(async (req, res) => {
     const m = await mine(req); if (!m) return res.status(404).json({ error: 'Заявка не найдена' });
@@ -180,12 +205,12 @@ function register(d) {
       else if (/^\d+$/.test(q)) { p.push(Number(q)); where.push(`o.id=$${p.length}`); }
       else { p.push('%' + q.replace(/^@/, '') + '%'); where.push(`(LOWER(COALESCE(u.username,'')) LIKE $${p.length} OR LOWER(COALESCE(u.first_name,'')) LIKE $${p.length})`); }
     }
-    const r = await query(`SELECT o.id, o.code, o.status, o.asset, o.amount, o.usdt, o.rub, o.high_check, o.created_at, o.operator_name,
+    const r = await query(`SELECT o.id, o.code, o.dir, o.status, o.asset, o.amount, o.usdt, o.rub, o.high_check, o.created_at, o.operator_name,
         u.username AS u_username, u.first_name AS u_first_name,
         (SELECT sender FROM order_messages m WHERE m.order_id=o.id ORDER BY m.id DESC LIMIT 1) AS last_sender
       FROM orders o LEFT JOIN users u ON u.tg_id=o.tg_id WHERE ${where.join(' AND ')}
       ORDER BY CASE WHEN o.status='pending' THEN 0 WHEN o.status='accepted' THEN 1 ELSE 2 END, o.id DESC LIMIT 100`, p);
-    res.json({ orders: r.rows.map(o => ({ id: o.id, code: o.code || null, status: o.status, asset: o.asset || 'USDT', amount: Number(o.amount != null ? o.amount : o.usdt), rub: round2(Number(o.rub)),
+    res.json({ orders: r.rows.map(o => ({ id: o.id, code: o.code || null, dir: o.dir || 'sell', status: o.status, asset: o.asset || 'USDT', amount: Number(o.amount != null ? o.amount : o.usdt), rub: round2(Number(o.rub)),
       high_check: !!o.high_check, created_at: o.created_at, operator: o.operator_name || null, user: o.u_username ? '@' + o.u_username : (o.u_first_name || '—'), last_sender: o.last_sender || null })) });
   }));
 
@@ -197,9 +222,29 @@ function register(d) {
   app.post('/api/admin/orders/:id/accept', adminMiddleware, guard(async (req, res, id) => {
     const o = (await query("UPDATE orders SET status='accepted', accepted_at=NOW(), operator_id=$2, operator_name=$3 WHERE id=$1 AND status='pending' AND type='exchange' RETURNING *", [id, req.tgUser.id, opName(req.tgUser)])).rows[0];
     if (!o) return res.status(409).json({ error: 'Заявка уже обработана или не найдена' });
-    await query("INSERT INTO order_parts (order_id, seq, amount, method) VALUES ($1,1,$2,'СБП')", [id, round2(Number(o.rub))]);
-    await sys(id, 'Оператор принял заявку. Здесь вы можете написать ему и следить за выплатой.');
-    tell(o, `${ce('done')}Заявка ${num(o)} принята — оператор уже на связи.\nСледите за выплатой в приложении.`, `✅ Заявка ${num(o)} принята — оператор уже на связи.\nСледите за выплатой в приложении.`);
+    if (o.dir !== 'buy') await query("INSERT INTO order_parts (order_id, seq, amount, method) VALUES ($1,1,$2,'СБП')", [id, round2(Number(o.rub))]);
+    await sys(id, o.dir === 'buy' ? 'Оператор принял заявку. Скоро он пришлёт реквизиты для оплаты — следите за этим экраном и чатом.' : 'Оператор принял заявку. Здесь вы можете написать ему и следить за выплатой.');
+    tell(o, `${ce('done')}Заявка ${num(o)} принята — оператор уже на связи.\n${o.dir === 'buy' ? 'Ожидайте реквизиты для оплаты в приложении.' : 'Следите за выплатой в приложении.'}`, `✅ Заявка ${num(o)} принята — оператор уже на связи.\n${o.dir === 'buy' ? 'Ожидайте реквизиты для оплаты в приложении.' : 'Следите за выплатой в приложении.'}`);
+    res.json(await adminView(id));
+  }));
+
+  // Покупка: реквизиты для оплаты и отправка криптовалюты
+  app.post('/api/admin/orders/:id/pay-details', adminMiddleware, guard(async (req, res, id) => {
+    const text = String((req.body && req.body.text) || '').trim().slice(0, 600);
+    if (text.length < 5) return res.status(400).json({ error: 'Укажите реквизиты для оплаты' });
+    const o = (await query("UPDATE orders SET pay_details=$2, paid_at=NULL, pay_sent_at=NOW() WHERE id=$1 AND status='accepted' AND dir='buy' AND type='exchange' RETURNING *", [id, text])).rows[0];
+    if (!o) return res.status(409).json({ error: 'Заявка не в работе или это не покупка' });
+    await sys(id, 'Оператор отправил реквизиты для оплаты.');
+    tell(o, `${ce('get')}Реквизиты для оплаты по заявке ${num(o)} готовы.\nПереведите ${esc(fmt(o.rub))} ₽ и нажмите «Я оплатил» в приложении. Время на оплату — ${PAY_MIN} мин.`, `💳 Реквизиты для оплаты по заявке ${num(o)} готовы.\nПереведите ${fmt(o.rub)} ₽ и нажмите «Я оплатил» в приложении. Время на оплату — ${PAY_MIN} мин.`);
+    res.json(await adminView(id));
+  }));
+
+  app.post('/api/admin/orders/:id/crypto-sent', adminMiddleware, guard(async (req, res, id) => {
+    const tx = String((req.body && req.body.tx) || '').trim().slice(0, 300);
+    const o = (await query("UPDATE orders SET status='done', finished_at=NOW(), tx_ref=$2 WHERE id=$1 AND status='accepted' AND dir='buy' AND pay_details IS NOT NULL AND type='exchange' RETURNING *", [id, tx || null])).rows[0];
+    if (!o) return res.status(409).json({ error: 'Сначала отправьте реквизиты для оплаты' });
+    await sys(id, 'Криптовалюта отправлена на ваш кошелёк. Заявка выполнена.');
+    tell(o, `${ce('done')}Заявка ${num(o)} выполнена!\n\n${ce('get')}${esc(o.amount)} ${esc(o.asset)} отправлено на ваш кошелёк.${tx ? '\nTXID: ' + esc(tx) : ''}`, `✅ Заявка ${num(o)} выполнена!\n\n${o.amount} ${o.asset} отправлено на ваш кошелёк.${tx ? '\nTXID: ' + tx : ''}`);
     res.json(await adminView(id));
   }));
 
@@ -279,4 +324,4 @@ function register(d) {
   }));
 }
 
-module.exports = { register, initSchema, _test: { viewOrder, maskReq } };
+module.exports = { register, initSchema, PAY_MIN, _test: { viewOrder, maskReq } };
