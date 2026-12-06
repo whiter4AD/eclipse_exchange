@@ -562,6 +562,88 @@
   :root[data-theme="light"] .rc-btn { background: #070C1C; color: #fff; }
   :root[data-theme="light"] .xc-coin { background: #26A17B; border: none; }
   :root[data-theme="light"] .xc-coin.ton { background: #0098EA; }
+
+  .xm{display:flex;gap:6px;padding:4px;margin:18px 20px 14px;border-radius:18px;background:var(--bg3);border:1px solid var(--border)}
+  .xm button{flex:1;border:0;border-radius:14px;padding:12px 6px;background:none;color:var(--text2);font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+  .xm button.on{background:var(--accent-solid);color:var(--on-solid)}
+  .oc-paydet{white-space:pre-wrap;word-break:break-word;background:rgba(255,255,255,.07);border-radius:12px;padding:12px;margin:10px 0;font-weight:700;user-select:all}
+
+  /* ── Промокод, сохранённые реквизиты, оценка, уведомления о курсе ── */
+  .promo-note { display: none; margin: 12px 20px 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-dim2); border: 0.5px solid var(--accent); font-size: 12px; line-height: 1.5; }
+  .sv-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; }
+  .sv-row { display: flex; gap: 8px; overflow-x: auto; margin: 0 -2px 14px; padding: 2px; scrollbar-width: none; }
+  .sv-row::-webkit-scrollbar { display: none; }
+  .sv-chip { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 13px; border-radius: 14px; background: var(--bg3); border: 1px solid var(--border2); cursor: pointer; }
+  .sv-chip b { display: block; font-size: 13px; font-weight: 600; }
+  .sv-chip small { display: block; font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .sv-x { width: 22px; height: 22px; border-radius: 50%; border: none; background: var(--bg2); color: var(--text2); font-size: 11px; cursor: pointer; line-height: 1; }
+  .rem-row { display: flex; align-items: center; gap: 9px; margin-top: 14px; font-size: 13px; color: var(--text2); cursor: pointer; }
+  .rem-row input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .pay-left b { font-variant-numeric: tabular-nums; }
+  .pay-left.low { background: var(--red-dim, rgba(255,92,108,.14)); color: var(--red); }
+  .rv-card { padding: 16px; border-radius: 20px; background: var(--bg2); border: 1px solid var(--border2); margin-bottom: 12px; }
+  .rv-q { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .rv-btns { display: flex; gap: 10px; }
+  .rv-btns button { flex: 1; padding: 13px 8px; border-radius: 14px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .rv-text { width: 100%; min-height: 70px; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); font: inherit; font-size: 14px; resize: none; }
+  .rv-send { width: 100%; margin-top: 10px; padding: 13px; border-radius: 14px; border: none; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-weight: 600; cursor: pointer; }
+  .rc-bell { margin-top: 10px; padding: 8px 13px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 600; opacity: .85; cursor: pointer; }
+  .al-seg { display: flex; gap: 8px; margin-bottom: 14px; }
+  .al-seg button { flex: 1; padding: 11px 6px; border-radius: 12px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .al-seg button.on { background: var(--accent-dim2); border-color: var(--accent); color: var(--text); }
+  .al-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 12px; background: var(--bg3); border: 1px solid var(--border); margin-top: 8px; font-size: 14px; }
+  .pr-row { display: flex; gap: 8px; }
+  .pr-row .form-input { flex: 1; text-transform: uppercase; }
+  .pr-btn { padding: 0 16px; border-radius: 12px; border: none; background: var(--accent); color: var(--on-accent, #fff); font: inherit; font-weight: 600; cursor: pointer; }
+  /* ── Плавные переходы ── */
+  @keyframes page-in { from { opacity: 0; transform: translateY(24px) scale(.985); } to { opacity: 1; transform: none; } }
+  @keyframes step-in { from { opacity: 0; transform: translateX(22px); } to { opacity: 1; transform: none; } }
+  @keyframes ov-in { from { opacity: 0; transform: translateY(46px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes nav-pop { 0% { transform: scale(.68); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .page.active > * { animation: page-in .5s cubic-bezier(.22,1,.36,1) backwards; }
+  .page.active > *:nth-child(2) { animation-delay: .04s; } .page.active > *:nth-child(3) { animation-delay: .08s; }
+  .page.active > *:nth-child(4) { animation-delay: .12s; } .page.active > *:nth-child(5) { animation-delay: .16s; }
+  .page.active > *:nth-child(6) { animation-delay: .2s; } .page.active > *:nth-child(7) { animation-delay: .24s; }
+  .page.active > *:nth-child(8) { animation-delay: .28s; } .page.active > *:nth-child(n+9) { animation-delay: .32s; }
+  #xs-1, #xs-2, #xs-3 { animation: step-in .4s cubic-bezier(.22,1,.36,1) backwards; }
+  .ov { animation: ov-in .42s cubic-bezier(.22,1,.36,1) backwards; }
+  .modal-overlay { transition: opacity .3s ease; }
+  .modal { opacity: 0; transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .3s ease; }
+  .modal-overlay.open .modal { opacity: 1; }
+  .nav-item { transition: background .3s ease, border-color .3s ease, transform .2s ease; }
+  .nav-item:active { transform: scale(.93); }
+  .nav-item.active .nav-icon { animation: nav-pop .5s cubic-bezier(.34,1.56,.64,1); }
+  @media (prefers-reduced-motion: reduce) { .page.active > *, #xs-1, #xs-2, #xs-3, .ov, .nav-item.active .nav-icon { animation: none !important; } }
+  /* ── Зимнее обновление ── */
+  :root { --snow:#fff; }
+  :root[data-theme="light"] { --snow:#cddbf8; }
+  .garland, .ny-card, #snow-canvas { display: none; }
+  body.winter .garland { display: block; position: absolute; left: 0; top: -7px; width: 100%; height: auto; pointer-events: none; z-index: 3; overflow: visible; }
+  body.winter .rate-card, body.winter .ny-card { position: relative; }
+  body.winter #snow-canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+  .garland .wire { fill: none; stroke: rgba(120,130,160,.55); stroke-width: 1.3; }
+  .garland .cap { fill: rgba(120,130,160,.75); }
+  .garland .bulb { filter: drop-shadow(0 0 3px currentColor); animation: bulb-tw 2.4s ease-in-out infinite; }
+  @keyframes bulb-tw { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  body.winter .topbar { position: relative; }
+  body.winter .topbar::before { content: ''; position: absolute; top: -12px; left: 40px; width: 140px; height: 16px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 16'%3E%3Cpath fill='%23ffffff' d='M0 16 C0 11 6 9 14 9 C16 3 28 1 36 5 C42 -1 58 -1 64 5 C70 2 82 3 86 8 C92 4 104 5 108 10 C122 9 130 11 140 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+  :root[data-theme="light"] body.winter .topbar::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 16'%3E%3Cpath fill='%23cddbf8' d='M0 16 C0 11 6 9 14 9 C16 3 28 1 36 5 C42 -1 58 -1 64 5 C70 2 82 3 86 8 C92 4 104 5 108 10 C122 9 130 11 140 16 Z'/%3E%3C/svg%3E"); }
+  .av-wrap { position: relative; flex-shrink: 0; width: 56px; height: 56px; }
+  .av-hat { display: none; }
+  body.winter .av-hat { display: block; position: absolute; left: -7px; top: -21px; width: 50px; height: auto; transform: rotate(-16deg); pointer-events: none; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  body.winter .bottom-nav::before { content: ''; position: absolute; top: -12px; right: 40px; width: 140px; height: 16px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 16'%3E%3Cpath fill='%23ffffff' d='M0 16 C0 11 6 9 14 9 C16 3 28 1 36 5 C42 -1 58 -1 64 5 C70 2 82 3 86 8 C92 4 104 5 108 10 C122 9 130 11 140 16 Z'/%3E%3C/svg%3E") no-repeat center / 100% 100%; }
+  :root[data-theme="light"] body.winter .bottom-nav::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 16'%3E%3Cpath fill='%23cddbf8' d='M0 16 C0 11 6 9 14 9 C16 3 28 1 36 5 C42 -1 58 -1 64 5 C70 2 82 3 86 8 C92 4 104 5 108 10 C122 9 130 11 140 16 Z'/%3E%3C/svg%3E"); }
+  body.winter .ny-card { display: block; margin: 12px 20px 0; padding: 20px 16px 16px; border-radius: 22px; background: var(--bg2); border: 1px solid var(--border2); }
+  .ny-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .ny-sub { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.35; }
+  .ny-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+  .ny-cell { background: var(--bg3); border: 1px solid var(--border); border-radius: 14px; padding: 12px 4px 9px; text-align: center; }
+  .ny-cell:first-child { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(160deg, rgba(var(--accent-rgb), .18), var(--bg3)); }
+  .ny-cell b { display: block; font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .ny-cell span { display: block; font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .ny-card.ny-done .ny-grid { display: none; }
 </style>
 </head>
 <body class="onb-open">
@@ -576,6 +658,16 @@
       <span class="st-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></span>
       <div style="flex:1"><div class="st-title" id="ao-title">Активная заявка</div><div class="st-sub" id="ao-sub"></div></div>
       <svg class="action-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 4l4 4-4 4"/></svg>
+    </div>
+    <div class="ny-card" id="ny-card">
+      <div class="ny-title" id="ny-title">До Нового года</div>
+      <div class="ny-sub" id="ny-sub">Встречаем праздники вместе с Eclipse</div>
+      <div class="ny-grid" id="ny-grid">
+        <div class="ny-cell"><b id="ny-d">0</b><span id="ny-dl">дней</span></div>
+        <div class="ny-cell"><b id="ny-h">00</b><span>час</span></div>
+        <div class="ny-cell"><b id="ny-m">00</b><span>мин</span></div>
+        <div class="ny-cell"><b id="ny-s">00</b><span>сек</span></div>
+      </div>
     </div>
     <div class="news-card">
       <div class="news-top"><span class="news-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2.5L11.5 20l3-4.5L19 18z"/></svg></span><span class="news-tag">News</span></div>
@@ -592,8 +684,10 @@
         <div class="seg"><button id="hs-USDT" class="on" onclick="setHomeAsset('USDT')">USDT</button><button id="hs-TON" onclick="setHomeAsset('TON')">TON</button></div></div>
       <div class="rc-rate" id="rc-rate">—</div>
       <div class="rc-upd" id="rc-upd">—</div>
+      <button class="rc-bell" onclick="openAlerts()">🔔 Уведомить о курсе</button>
       <button class="rc-btn" id="rc-btn" onclick="openExchange(homeAsset)"><span id="rc-btn-label">Обменять на рубли</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
+    <div class="promo-note" id="promo-note"></div>
     <div id="referral-note" style="display:none;margin:12px 20px 0;padding:10px 12px;border-radius:12px;background:var(--accent-dim2);border:0.5px solid var(--accent);font-size:12px;line-height:1.5"></div>
     <div class="section-header" style="padding-top:22px">Дополнительные возможности</div>
     <div class="actions">
@@ -631,15 +725,15 @@
 
   <!-- ── EXCHANGE PAGE ── -->
   <div class="page" id="page-exchange">
-    <div class="deals-head" style="font-size:26px;padding-bottom:12px">Из крипты в рубли</div>
+    <div class="xm"><button id="xm-sell" class="on" onclick="setMode('sell')">Из крипты в рубли</button><button id="xm-buy" onclick="setMode('buy')">Из рублей в крипту</button></div>
     <div class="x-chips"><div class="chip on" id="chip-1"><b>1</b>Сумма</div><div class="chip" id="chip-2"><b>2</b>Реквизиты</div><div class="chip" id="chip-3"><b>3</b>Проверка</div></div>
     <div class="x-closed" id="x-closed" style="display:none">⛔ Приём заявок сейчас закрыт. Рассчитать сумму можно, оформить заявку — позже.</div>
 
     <div id="xs-1">
       <div class="xc" style="margin-top:14px">
         <div class="xc-top">
-          <div class="xc-row"><span class="xc-label">Вы отдаёте</span>
-            <div style="position:relative"><div class="xc-pill" onclick="toggleAssetMenu()" style="cursor:pointer"><span class="xc-coin" id="x-coin">₮</span><span id="x-asset">USDT</span>
+          <div class="xc-row"><span class="xc-label" id="x-lbl-top">Вы отдаёте</span>
+            <div class="xc-pill" id="x-rub-pill" style="display:none"><span class="xc-coin">₽</span>RUB</div><div style="position:relative" id="x-asset-wrap"><div class="xc-pill" onclick="toggleAssetMenu()" style="cursor:pointer"><span class="xc-coin" id="x-coin">₮</span><span id="x-asset">USDT</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></div>
               <div class="asset-menu" id="x-menu"><button onclick="pickAsset('USDT')">USDT</button><button onclick="pickAsset('TON')">TON</button></div></div></div>
           <input class="xc-input" type="number" id="x-amount" placeholder="0" inputmode="decimal" oninput="xRecalc()">
@@ -647,14 +741,14 @@
         </div>
         <div class="xc-mid"><div class="xc-swap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div></div>
         <div class="xc-bottom">
-          <div class="xc-row"><span class="xc-label-w">Вы получаете</span><span class="xc-label-w">На СБП или карту</span></div>
+          <div class="xc-row"><span class="xc-label-w">Вы получаете</span><span class="xc-label-w" id="x-dest">На СБП или карту</span><div class="seg" id="x-buy-assets" style="display:none"><button id="xb-USDT" onclick="setAsset('USDT')">USDT</button><button id="xb-TON" onclick="setAsset('TON')">TON</button></div></div>
           <div class="xc-result" id="x-result">—</div>
           <div class="xc-foot"><span id="x-rate">Курс —</span><span>Комиссия уже внутри</span></div>
         </div>
       </div>
       <div class="calc-warning" id="x-warn"></div>
       <div class="q-chips" id="x-quick"></div>
-      <div class="settings" style="margin-top:14px">
+      <div class="settings" id="x-opts" style="margin-top:14px">
         <div class="opt-title">Опции заявки</div>
         <div class="setting-row" style="border-top:none"><div><div class="setting-title">VIP-трафик (High-check) <span class="info-i" onclick="showToast('Приоритетная обработка за счёт сниженного курса','info')">i</span></div>
           <div class="setting-sub" id="hc-sub">курс ниже на 1 %, выплата от 5 000 ₽, заявка в приоритете у операторов</div></div>
@@ -667,16 +761,22 @@
 
     <div id="xs-2" style="display:none">
       <div class="settings" style="margin-top:14px;padding:16px">
-        <div class="form-group"><label class="form-label">Реквизиты (номер карты / телефон СБП)</label><input class="form-input" type="text" id="x-req" placeholder="Номер карты или телефон"></div>
+        <div id="x-req-sell"><div id="x-saved"></div><div class="form-group"><label class="form-label">Реквизиты (номер карты / телефон СБП)</label><input class="form-input" type="text" id="x-req" placeholder="Номер карты или телефон"></div>
         <div class="form-group" style="margin-bottom:0"><label class="form-label">Банк</label><input class="form-input" type="text" id="x-bank" placeholder="Например, Сбербанк"></div>
+          <label class="rem-row"><input type="checkbox" id="x-remember" checked> Запомнить реквизиты для следующих заявок</label></div>
+        <div id="x-req-buy" style="display:none">
+          <div class="form-group" id="x-net-group"><label class="form-label">Сеть</label><select class="form-input" id="x-net" onchange="xNetChanged()"><option value="TRC20">USDT · TRC20 (Tron)</option><option value="BEP20">USDT · BEP20 (BNB Smart Chain)</option></select></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label" id="x-addr-lbl">Адрес кошелька</label><input class="form-input" type="text" id="x-addr" placeholder="Вставьте адрес кошелька" autocomplete="off" spellcheck="false">
+            <div class="setting-sub" style="margin-top:10px">Проверьте адрес и сеть: перевод в неверную сеть вернуть невозможно.</div></div>
+        </div>
       </div>
       <div class="x-actions"><button class="btn-ghost" onclick="xGo(1)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="cta-btn" onclick="xNext2()">Далее: проверка <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
     </div>
 
     <div id="xs-3" style="display:none">
-      <div class="info-box" style="margin:14px 20px 0">1. Создайте чек <strong>xRocket</strong> (или Crypto Bot) на сумму заявки.<br>2. Вставьте ссылку на чек — менеджер проверит его и отправит рубли на ваши реквизиты.</div>
+      <div class="info-box" id="x-info3" style="margin:14px 20px 0">1. Создайте чек <strong>xRocket</strong> на сумму заявки.<br>2. Вставьте ссылку на чек — менеджер проверит его и отправит рубли на ваши реквизиты.</div>
       <div class="settings" style="margin-top:14px;padding:16px">
-        <div class="form-group"><label class="form-label">Ссылка на чек (xRocket / Crypto Bot)</label><input class="form-input" type="url" id="x-check" placeholder="https://t.me/xRocket?start=..."></div>
+        <div class="form-group" id="x-check-group"><label class="form-label">Ссылка на чек xRocket</label><input class="form-input" type="url" id="x-check" placeholder="https://t.me/xRocket?start=..."></div>
         <div id="x-sum"></div>
       </div>
       <div class="x-actions"><button class="btn-ghost" onclick="xGo(2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><button class="cta-btn" id="x-submit" onclick="submitExchange()">Отправить заявку</button></div>
@@ -690,7 +790,7 @@
       <input class="f-input" id="f-q" placeholder="Номер, банк, сумма…" oninput="renderOrders()">
       <div class="f-grid">
         <select class="f-select" id="f-status" onchange="renderOrders()"><option value="">Все статусы</option><option value="pending">Ожидает оператора</option><option value="accepted">В работе</option><option value="done">Выполнено</option><option value="cancelled">Отменено</option></select>
-        <select class="f-select" id="f-type" onchange="renderOrders()"><option value="">Все операции</option><option value="exchange">Продажа USDT</option><option value="buy">Покупка USDT</option><option value="deposit">Пополнение</option><option value="withdrawal">Вывод</option></select>
+        <select class="f-select" id="f-type" onchange="renderOrders()"><option value="">Все операции</option><option value="exchange">Продажа USDT</option><option value="buy">Покупка (₽ → крипта)</option><option value="deposit">Пополнение</option><option value="withdrawal">Вывод</option></select>
       </div>
       <div class="f-grid">
         <label class="f-date"><span>С даты</span><input type="date" id="f-from" onchange="renderOrders()"></label>
@@ -705,7 +805,7 @@
     <div class="section-header" style="padding-top:22px">Профиль</div>
     <div class="profile-card">
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
-        <div class="profile-avatar" id="profile-avatar">?</div>
+        <div class="av-wrap"><div class="profile-avatar" id="profile-avatar">?</div><svg class="av-hat" viewBox="0 0 64 58" aria-hidden="true"><defs><linearGradient id="hatg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d57"/><stop offset="1" stop-color="#c1121f"/></linearGradient></defs><path d="M9 44C9 24 24 7 43 9c7 1 12 6 13 13-4-4-10-5-14-2 3 8 9 15 14 24z" fill="url(#hatg)"/><rect x="3" y="39" width="58" height="13" rx="6.5" fill="#fff"/><circle cx="54" cy="19" r="7" fill="#fff"/></svg></div>
         <div>
           <div class="profile-name" id="profile-name"><span class="skeleton" style="width:120px;height:18px">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
           <div class="profile-username" id="profile-username"><span class="skeleton" style="width:80px;height:14px;margin-top:6px;display:block">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></div>
@@ -759,6 +859,12 @@
       </div>
     </div>
 
+    <div class="section-header">Промокод</div>
+    <div class="settings" style="padding:16px">
+      <div class="pr-row"><input class="form-input" type="text" id="pr-input" placeholder="Введите промокод" autocomplete="off" spellcheck="false" maxlength="32"><button class="pr-btn" id="pr-btn" onclick="activatePromo()">Применить</button></div>
+      <div class="setting-sub" id="pr-status" style="margin-top:10px">Бонус к курсу применится к вашей следующей заявке на продажу.</div>
+    </div>
+
     <div class="section-header">Оформление и приватность</div>
     <div class="settings">
       <div class="setting-row"><div><div class="setting-title">Светлая тема</div><div class="setting-sub">Светлый фон с мягкими акцентами</div></div>
@@ -769,6 +875,8 @@
         <label class="switch"><input type="checkbox" data-setting="reduceMotion"><span></span></label></div>
       <div class="setting-row"><div><div class="setting-title">Эффект стекла</div><div class="setting-sub">Прозрачность и размытие в панелях</div></div>
         <label class="switch"><input type="checkbox" data-setting="glass"><span></span></label></div>
+      <div class="setting-row"><div><div class="setting-title">Зимнее настроение</div><div class="setting-sub">Снег, гирлянды и отсчёт до Нового года</div></div>
+        <label class="switch"><input type="checkbox" data-setting="winter"><span></span></label></div>
       <div class="setting-row"><div><div class="setting-title">Тактильный отклик</div><div class="setting-sub">На поддерживаемых устройствах</div></div>
         <label class="switch"><input type="checkbox" data-setting="haptic"><span></span></label></div>
       <div class="setting-row"><div><div class="setting-title">Уведомления о приёме заявок</div><div class="setting-sub">Сообщим, когда приём откроется или закроется</div></div>
@@ -799,7 +907,7 @@
     <div class="modal-title">Вывод USDT</div>
     <div class="modal-body">
       <div class="info-box">
-        После подтверждения заявки менеджер отправит вам чек <strong>xRocket</strong> или <strong>Crypto Bot</strong> в личные сообщения.
+        После подтверждения заявки менеджер отправит вам чек <strong>xRocket</strong> в личные сообщения.
       </div>
       <div class="form-group">
         <label class="form-label">Ваш баланс</label>
@@ -848,13 +956,13 @@
         <div style="font-size:12px;color:var(--text3);margin-top:6px">Можно указать несколько номеров через запятую.</div>
       </div>
       <div class="form-group">
-        <label class="form-label">Ссылка на чек (xRocket / Crypto Bot)</label>
+        <label class="form-label">Ссылка на чек xRocket</label>
         <input class="form-input" type="url" id="sim-check-url" placeholder="https://t.me/xRocket?start=..." inputmode="url">
       </div>
       <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:14px">
         <div style="font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Итого к оплате</div>
         <div style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;color:var(--text)" id="sim-total-usdt">0$</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:4px">По курсу 1$ — 60₽</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">По курсу 1$ — <span data-rate="sim">—</span>₽</div>
         <div style="background:var(--bg4);border-radius:8px;padding:10px;margin-top:12px">
           <div style="font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Номеров</div>
           <div style="font-size:14px;font-weight:700" id="sim-summary-count">0</div>
@@ -867,6 +975,19 @@
 </div>
 
 <!-- ── QR MODAL ── -->
+<div class="modal-overlay" id="modal-alert" onclick="closeModalOutside(event,'modal-alert')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Уведомление о курсе</div>
+    <div class="modal-body">
+      <div class="info-box" style="margin-bottom:14px">Сообщим в чат с ботом, когда курс <strong id="al-asset">USDT</strong> дойдёт до нужного значения. Сейчас: <strong><span id="al-cur">—</span> ₽</strong></div>
+      <div class="al-seg"><button id="al-up" class="on" onclick="setAlertDir('above')">Станет выше</button><button id="al-down" onclick="setAlertDir('below')">Станет ниже</button></div>
+      <div class="form-group"><label class="form-label">Курс, ₽</label><input class="form-input" type="number" inputmode="decimal" step="0.01" id="al-target" placeholder="Например, 95"></div>
+      <button class="pr-btn" style="width:100%;padding:14px" onclick="createAlert()">Создать уведомление</button>
+      <div id="al-list"></div>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="modal-qr" onclick="closeModalOutside(event,'modal-qr')">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -893,13 +1014,13 @@
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Ссылка на чек (xRocket / Crypto Bot)</label>
+        <label class="form-label">Ссылка на чек xRocket</label>
         <input class="form-input" type="url" id="qr-check-url" placeholder="https://t.me/xRocket?start=..." inputmode="url">
       </div>
       <div style="background:var(--bg3);border:0.5px solid var(--border2);border-radius:12px;padding:14px;margin-bottom:14px">
         <div style="font-size:10px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Итого к оплате</div>
         <div style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;color:var(--text)" id="qr-total-usdt">0$</div>
-        <div style="font-size:12px;color:var(--text3);margin-top:4px">По курсу 1$ — 60₽</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">По курсу 1$ — <span data-rate="sim">—</span>₽</div>
       </div>
       <button class="modal-submit" id="qr-submit-btn" onclick="submitDeposit('qr')">Продолжить</button>
       <div class="modal-note">Оплата в течение 1-5 минут</div>
@@ -1084,7 +1205,7 @@
     const from = val('f-from') ? new Date(val('f-from') + 'T00:00:00') : null, to = val('f-to') ? new Date(val('f-to') + 'T23:59:59') : null;
     const list = ordersCache.filter(o => {
       if (st && o.status !== st) return false;
-      if (ty && o.type !== ty) return false;
+      if (ty && (ty === 'buy' ? !(o.type === 'buy' || (o.type === 'exchange' && o.dir === 'buy')) : (o.type !== ty || (ty === 'exchange' && o.dir === 'buy')))) return false;
       const d = new Date(o.created_at);
       if (from && d < from) return false;
       if (to && d > to) return false;
@@ -1102,27 +1223,34 @@
     }
     box.innerHTML = list.map(o => {
       const [stLabel, stClass] = STATUS_MAP[o.status] || [o.status, 'pending'];
-      const amount = o.type === 'buy' ? `+${Number(o.usdt).toFixed(2)} USDT` : o.type === 'exchange' ? `${Math.round(Number(o.rub)).toLocaleString('ru-RU')} ₽` : `${Number(o.usdt).toFixed(2)} USDT`;
+      const amount = (o.type === 'exchange' && o.dir === 'buy') ? `+${Number(o.amount ?? o.usdt).toFixed(2)} ${o.asset || 'USDT'}` : o.type === 'buy' ? `+${Number(o.usdt).toFixed(2)} USDT` : o.type === 'exchange' ? `${Math.round(Number(o.rub)).toLocaleString('ru-RU')} ₽` : `${Number(o.usdt).toFixed(2)} USDT`;
       const dt = new Date(o.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      return `<div class="order-item"${o.type === 'exchange' ? ` onclick="openOrder(${o.id})" style="cursor:pointer"` : ''}><div><div class="order-type">${o.type === 'exchange' && o.asset === 'TON' ? 'Продажа TON → ₽' : (TYPE_MAP[o.type] || 'Заявка')}</div><div class="order-date">#${o.code || o.id} · ${dt}</div></div>
+      return `<div class="order-item"${o.type === 'exchange' ? ` onclick="openOrder(${o.id})" style="cursor:pointer"` : ''}><div><div class="order-type">${o.type === 'exchange' && o.dir === 'buy' ? 'Покупка ' + (o.asset || 'USDT') + ' за ₽' : o.type === 'exchange' && o.asset === 'TON' ? 'Продажа TON → ₽' : (TYPE_MAP[o.type] || 'Заявка')}</div><div class="order-date">#${o.code || o.id} · ${dt}</div></div>
         <div style="text-align:right"><div class="order-amount sensitive">${amount}</div><div class="order-status ${stClass}">${stLabel}</div></div></div>`;
     }).join('');
   }
 
   // ── State ───────────────────────────────────────────────────────────────────
   const $ = id => document.getElementById(id);
+  let PROMO = null;
   let RATE_SELL = 0, BASE_RATE_SELL = 0, TON_USDT = 0;
   let MIN_AMOUNT = 5;
   let HC_DISCOUNT = 0.01, HC_MIN_RUB = 5000, highCheck = false;
   let myReferral = null, quote = null, quoteLeft = 0, quoteLoading = false;
   let asset = 'USDT', homeAsset = 'USDT', appStatus = { open: true, operators: 1 }, cfg = {}, onbIdx = 0;
-  const CHECK_RE = /^https?:\/\/(?:www\.)?(?:t|telegram)\.me\/(?:xrocket|tonrocketbot|cryptobot|send)(?:[/?]|$)/i;
+  const CHECK_RE = /^https?:\/\/(?:www\.)?(?:t|telegram)\.me\/(?:xrocket|tonrocketbot)(?:[/?]|$)/i;
   const QUICK = { USDT: [100, 250, 500, 1000], TON: [50, 100, 250, 500] };
+  const QUICK_RUB = [1000, 5000, 10000, 25000];
+  const WALLET_RE = { TRC20: /^T[1-9A-HJ-NP-Za-km-z]{33}$/, BEP20: /^0x[a-fA-F0-9]{40}$/, TON: /^(?:[EU]Q|kQ|0Q)[A-Za-z0-9_-]{46}$|^-?\d:[a-fA-F0-9]{64}$/ };
+  let xMode = 'sell', RUB_BUY = 0;
+  const buyRate = a => a === 'TON' ? (TON_USDT && RUB_BUY ? Math.round(TON_USDT * RUB_BUY * 100) / 100 : 0) : RUB_BUY;
+  const buyCalc = () => { const rate = buyRate(asset), val = parseFloat($('x-amount').value) || 0, amount = rate ? Math.floor(val / rate * 100) / 100 : 0; return { rate, amount, rub: Math.round(amount * rate * 100) / 100 }; };
   const TON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4.5 7h15L12 19.5z"/><path d="M12 7v12.5"/></svg>';
   const fmtMoney = v => v.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const bigAmount = (v, unit) => { const [i, d] = fmtMoney(v).split(','); return `${i}<small>,${d}</small> ${unit}`; };
   const fitResult = el => { const n = el.textContent.length; el.style.fontSize = n > 13 ? '34px' : n > 10 ? '42px' : '52px'; };
-  const unitRate = a => a === 'TON' ? (TON_USDT && RATE_SELL ? Math.round(TON_USDT * RATE_SELL * 100) / 100 : 0) : RATE_SELL;
+  const promoBonus = () => (PROMO ? Number(PROMO.bonus_rub) || 0 : 0);
+  const unitRate = a => a === 'TON' ? (TON_USDT && RATE_SELL ? Math.round(TON_USDT * (RATE_SELL + promoBonus()) * 100) / 100 : 0) : (RATE_SELL ? Math.round((RATE_SELL + promoBonus()) * 100) / 100 : RATE_SELL);
   const finalRate = a => { const r = unitRate(a); return highCheck ? Math.round(r * (1 - HC_DISCOUNT) * 100) / 100 : r; };
   const minAmt = () => { const r = finalRate(asset); return highCheck && r ? Math.max(MIN_AMOUNT, Math.ceil(HC_MIN_RUB / r)) : MIN_AMOUNT; };
 
@@ -1137,8 +1265,8 @@
     try {
       const q = await api('GET', '/api/quote');
       const changed = quote && (q.sell_rate !== quote.sell_rate || q.ton_usdt !== quote.ton_usdt);
-      quote = q; quoteLeft = q.seconds_left;
-      BASE_RATE_SELL = q.base_sell; RATE_SELL = q.sell_rate; TON_USDT = q.ton_usdt || 0;
+      quote = q; quoteLeft = q.seconds_left; PROMO = q.promo || null;
+      BASE_RATE_SELL = q.base_sell; RATE_SELL = q.sell_rate; TON_USDT = q.ton_usdt || 0; RUB_BUY = q.rub_buy_rate || 0;
       HC_DISCOUNT = q.hc_discount ?? HC_DISCOUNT; HC_MIN_RUB = q.hc_min_rub ?? HC_MIN_RUB; MIN_AMOUNT = q.min_amount ?? MIN_AMOUNT;
       renderRates();
       if (changed && !silent) showToast('Курс обновлён', 'info');
@@ -1168,12 +1296,13 @@
     $('hc-sub').textContent = `курс ниже на ${+(HC_DISCOUNT * 100).toFixed(2)} %, выплата от ${HC_MIN_RUB.toLocaleString('ru-RU')} ₽, заявка в приоритете у операторов`;
     const note = $('referral-note');
     if (myReferral) { note.innerHTML = refNoteText(); note.style.display = 'block'; } else note.style.display = 'none';
+    renderPromo();
     xRecalc(); updateSimCalc(); updateQrCalc();
   }
   function setHomeAsset(a) { homeAsset = a; $('hs-USDT').classList.toggle('on', a === 'USDT'); $('hs-TON').classList.toggle('on', a === 'TON'); renderRates(); renderChart(); haptic(); }
 
   async function handleApiError(e) {
-    if (e.code === 'QUOTE_EXPIRED') await loadQuote(true);
+    if (e.code === 'QUOTE_EXPIRED' || e.code === 'PROMO_GONE') await loadQuote(true);
     if (e.code === 'NOT_AGREED') showOnboarding(4);
     if (e.code === 'CLOSED') await loadStatus();
     showToast(e.message, 'error');
@@ -1201,7 +1330,7 @@
     else if (tg && tg.openLink) tg.openLink(u); else window.open(u, '_blank');
   }
   function openChannel() { openLink(cfg.channel_url); }
-  const DOCS = {"terms": ["Условия обмена", ["EclipseExchange — интерфейс оформления и сопровождения обмена. Юридическое наименование оператора, его адрес, контакт для обращений и сроки хранения данных должны быть заполнены владельцем до запуска реальных операций. Текущий текст не является окончательной публичной офертой.", "Вы указываете актив, сумму и собственные реквизиты. До создания заявки проверьте итог к выплате, курс, удержания и срок котировки.", "Ссылка на чек Crypto Bot передаётся для проверки. Отправка ссылки не означает получения средств. Оператор отдельно фиксирует фактически полученную сумму и валюту. Просроченный, уже использованный, защищённый или несоответствующий чек требует проверки.", "Рубли могут поступить несколькими переводами. Подтверждайте каждую часть только после проверки зачисления в банковском приложении. Если перевод не получен, откройте спор по этой части.", "Отмена до получения чека и возврат уже полученных средств — разные действия. Возврат согласуется отдельно с учётом проведённых выплат, фиксируется подтверждением и не считается завершённым по одному нажатию отмены.", "Клиент может обратиться в чат заявки и сохранить историю. Действия с финансовыми последствиями сопровождаются подтверждением и записью времени."]], "privacy": ["Конфиденциальность", ["EclipseExchange — интерфейс оформления и сопровождения обмена. Юридическое наименование оператора, его адрес, контакт для обращений и сроки хранения данных должны быть заполнены владельцем до запуска реальных операций. Текущий текст не является окончательной публичной офертой.", "Для оформления нужны идентификатор Telegram, имя, выбранный банк, телефон СБП либо номер карты, данные заявки, сообщения и подтверждения операций.", "Доступ к заявке необходим назначенному оператору и администратору для обработки, поддержки и разбора споров. Материалы обращения не публикуются. Секреты входа в банк, пароли, SMS-коды и CVV не запрашиваются.", "Экспорт данных доступен в профиле приложения; сохранённые реквизиты можно удалить.", "Порядок и срок хранения, адрес для запросов и список внешних обработчиков подлежат утверждению перед рабочим запуском."]], "pd": ["Обработка персональных данных", ["Я отдельно соглашаюсь на обработку предоставленных мной данных, необходимых для оформления и сопровождения заявки: идентификатора и профиля Telegram, имени, банковских реквизитов, сведений об обмене, сообщений и приложенных подтверждений.", "Цели: расчёт и исполнение обмена, связь по заявке, проверка платежа и разрешение спора. Операции: получение, запись, хранение, уточнение, использование, предоставление уполномоченным сотрудникам и удаление по утверждённым правилам.", "Это согласие не распространяется на рекламную рассылку. Настройки уведомлений об операциях и подписка на новости регулируются отдельно.", "Для запроса на отзыв согласия обратитесь в поддержку. Оператор должен разъяснить, какие данные сохраняются для учёта уже совершённых операций и на каком основании."]]};
+  const DOCS = {"terms": ["Условия обмена", ["EclipseExchange — интерфейс оформления и сопровождения обмена. Юридическое наименование оператора, его адрес, контакт для обращений и сроки хранения данных должны быть заполнены владельцем до запуска реальных операций. Текущий текст не является окончательной публичной офертой.", "Вы указываете актив, сумму и собственные реквизиты. До создания заявки проверьте итог к выплате, курс, удержания и срок котировки.", "Ссылка на чек xRocket передаётся для проверки. Отправка ссылки не означает получения средств. Оператор отдельно фиксирует фактически полученную сумму и валюту. Просроченный, уже использованный, защищённый или несоответствующий чек требует проверки.", "Рубли могут поступить несколькими переводами. Подтверждайте каждую часть только после проверки зачисления в банковском приложении. Если перевод не получен, откройте спор по этой части.", "Отмена до получения чека и возврат уже полученных средств — разные действия. Возврат согласуется отдельно с учётом проведённых выплат, фиксируется подтверждением и не считается завершённым по одному нажатию отмены.", "Клиент может обратиться в чат заявки и сохранить историю. Действия с финансовыми последствиями сопровождаются подтверждением и записью времени."]], "privacy": ["Конфиденциальность", ["EclipseExchange — интерфейс оформления и сопровождения обмена. Юридическое наименование оператора, его адрес, контакт для обращений и сроки хранения данных должны быть заполнены владельцем до запуска реальных операций. Текущий текст не является окончательной публичной офертой.", "Для оформления нужны идентификатор Telegram, имя, выбранный банк, телефон СБП либо номер карты, данные заявки, сообщения и подтверждения операций.", "Доступ к заявке необходим назначенному оператору и администратору для обработки, поддержки и разбора споров. Материалы обращения не публикуются. Секреты входа в банк, пароли, SMS-коды и CVV не запрашиваются.", "Экспорт данных доступен в профиле приложения; сохранённые реквизиты можно удалить.", "Порядок и срок хранения, адрес для запросов и список внешних обработчиков подлежат утверждению перед рабочим запуском."]], "pd": ["Обработка персональных данных", ["Я отдельно соглашаюсь на обработку предоставленных мной данных, необходимых для оформления и сопровождения заявки: идентификатора и профиля Telegram, имени, банковских реквизитов, сведений об обмене, сообщений и приложенных подтверждений.", "Цели: расчёт и исполнение обмена, связь по заявке, проверка платежа и разрешение спора. Операции: получение, запись, хранение, уточнение, использование, предоставление уполномоченным сотрудникам и удаление по утверждённым правилам.", "Это согласие не распространяется на рекламную рассылку. Настройки уведомлений об операциях и подписка на новости регулируются отдельно.", "Для запроса на отзыв согласия обратитесь в поддержку. Оператор должен разъяснить, какие данные сохраняются для учёта уже совершённых операций и на каком основании."]]};
   function openDoc(key) {
     const d = DOCS[key]; if (!d) return;
     $('doc-title').textContent = d[0];
@@ -1224,24 +1353,25 @@
   function toggleAssetMenu() { const m = $('x-menu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; }
   function pickAsset(a) { $('x-menu').style.display = 'none'; setAsset(a); }
   function setAsset(a) {
-    asset = a;
+    asset = a; ['USDT', 'TON'].forEach(k => $('xb-' + k).classList.toggle('on', k === a)); xNetChanged();
     const c = $('x-coin'); c.className = 'xc-coin' + (a === 'TON' ? ' ton' : ''); c.innerHTML = a === 'TON' ? TON_SVG : '₮';
     $('x-asset').textContent = a;
-    $('x-quick').innerHTML = QUICK[a].map(v => `<button class="q-chip" data-v="${v}" onclick="$('x-amount').value=${v};xRecalc()">${v}</button>`).join('');
+    $('x-quick').innerHTML = (xMode === 'buy' ? QUICK_RUB : QUICK[a]).map(v => `<button class="q-chip" data-v="${v}" onclick="$('x-amount').value=${v};xRecalc()">${v}</button>`).join('');
     $('x-amount').value = '';
     xRecalc();
   }
   function toggleHighCheck(on) { highCheck = !!on; xRecalc(); }
 
   function xRecalc() {
-    const val = parseFloat($('x-amount').value), rate = finalRate(asset), min = minAmt();
+    const buy = xMode === 'buy', val = parseFloat($('x-amount').value);
+    const rate = buy ? buyRate(asset) : finalRate(asset), min = buy ? Math.ceil(MIN_AMOUNT * rate) : minAmt();
     $('x-rate').textContent = rate ? 'Курс ' + fmtMoney(rate) : 'Курс —';
-    $('x-hint').textContent = rate ? `От ${min} ${asset}` : (asset === 'TON' ? 'Курс TON временно недоступен' : '—');
+    $('x-hint').textContent = rate ? (buy ? `От ${min.toLocaleString('ru-RU')} ₽` : `От ${min} ${asset}`) : (asset === 'TON' ? 'Курс TON временно недоступен' : '—');
     const res = $('x-result'), warn = $('x-warn'); warn.classList.remove('show');
     let ok = false;
     if (val > 0 && rate) {
-      if (val < min) { res.innerHTML = '—'; warn.textContent = `Минимальная сумма — ${min} ${asset}`; warn.classList.add('show'); }
-      else { res.innerHTML = bigAmount(val * rate, '₽'); ok = true; }
+      if (val < min) { res.innerHTML = '—'; warn.textContent = buy ? `Минимальная сумма — ${min.toLocaleString('ru-RU')} ₽ (${MIN_AMOUNT} ${asset})` : `Минимальная сумма — ${min} ${asset}`; warn.classList.add('show'); }
+      else { res.innerHTML = buy ? bigAmount(Math.floor(val / rate * 100) / 100, asset) : bigAmount(val * rate, '₽'); ok = true; }
     } else res.innerHTML = '—';
     fitResult(res);
     document.querySelectorAll('.q-chip').forEach(c => c.classList.toggle('on', parseFloat(c.dataset.v) === val));
@@ -1249,9 +1379,47 @@
     $('x-closed').style.display = appStatus.open ? 'none' : 'block';
     renderTimer();
   }
+  function setMode(m) {
+    xMode = m; const buy = m === 'buy';
+    $('xm-sell').classList.toggle('on', !buy); $('xm-buy').classList.toggle('on', buy);
+    $('x-asset-wrap').style.display = buy ? 'none' : ''; $('x-rub-pill').style.display = buy ? 'flex' : 'none';
+    $('x-buy-assets').style.display = buy ? 'flex' : 'none'; $('x-dest').style.display = buy ? 'none' : '';
+    $('x-opts').style.display = buy ? 'none' : ''; $('x-req-sell').style.display = buy ? 'none' : ''; $('x-req-buy').style.display = buy ? 'block' : 'none';
+    $('x-lbl-top').textContent = buy ? 'Вы платите' : 'Вы отдаёте';
+    if (buy) { highCheck = false; $('hc-toggle').checked = false; }
+    setAsset(asset); xGo(1);
+  }
+  function xNetChanged() {
+    const ton = asset === 'TON'; $('x-net-group').style.display = ton ? 'none' : '';
+    $('x-addr-lbl').textContent = ton ? 'Адрес кошелька TON' : 'Адрес кошелька (' + $('x-net').value + ')';
+  }
+  function renderBuySummary() {
+    const c = buyCalc(), net = asset === 'TON' ? 'TON' : $('x-net').value, row = (k, v) => `<div class="sum-row"><span>${k}</span><b>${v}</b></div>`;
+    $('x-sum').innerHTML = row('Платите', fmtMoney(c.rub) + ' ₽') + row('Получаете', `${c.amount} ${asset}`) + row('Курс', fmtMoney(c.rate)) + row('Сеть', net) + row('Кошелёк', escHtml($('x-addr').value.trim()));
+  }
+  function renderStep3() {
+    const buy = xMode === 'buy'; window._info3 = window._info3 || $('x-info3').innerHTML;
+    $('x-check-group').style.display = buy ? 'none' : '';
+    $('x-info3').innerHTML = buy ? '1. Проверьте сумму, сеть и адрес кошелька.<br>2. Отправьте заявку — к вам подключится оператор.<br>3. Он пришлёт реквизиты для оплаты в приложении, а после оплаты отправит криптовалюту на ваш кошелёк.' : window._info3;
+  }
+  async function submitBuy() {
+    const c = buyCalc(), address = $('x-addr').value.trim(), network = asset === 'TON' ? 'TON' : $('x-net').value;
+    if (!c.amount || c.amount < MIN_AMOUNT) { showToast('Проверьте сумму', 'error'); xGo(1); return; }
+    if (!WALLET_RE[network].test(address)) { showToast('Проверьте адрес кошелька и сеть', 'error'); xGo(2); return; }
+    const btn = $('x-submit'); btn.disabled = true; btn.textContent = 'Отправка…';
+    try {
+      const resp = await api('POST', '/api/exchange/buy', { asset, network, address, rub: parseFloat($('x-amount').value), quote_id: quote && quote.id });
+      ['x-amount', 'x-addr'].forEach(id => $(id).value = ''); xRecalc();
+      switchPage('home'); xGo(1); openOrder(resp.order.id);
+    } catch (e) { await handleApiError(e); }
+    finally { btn.disabled = false; btn.textContent = 'Отправить заявку'; }
+  }
+  async function markPaid() {
+    try { await api('POST', `/api/orders/${ovId}/paid`); loadOrderView(); } catch (e) { showToast(e.message, 'error'); }
+  }
   function xGo(n) {
     [1, 2, 3].forEach(i => { $('xs-' + i).style.display = i === n ? 'block' : 'none'; $('chip-' + i).className = 'chip' + (i === n ? ' on' : i < n ? ' done' : ''); });
-    if (n === 3) renderSummary();
+    if (n === 3) { renderSummary(); renderStep3(); }
     window.scrollTo(0, 0);
   }
   function xNext2() {
@@ -1260,20 +1428,24 @@
     xGo(3);
   }
   function renderSummary() {
+    if (xMode === 'buy') return renderBuySummary();
     const amount = parseFloat($('x-amount').value) || 0, rate = finalRate(asset);
     const row = (k, v) => `<div class="sum-row"><span>${k}</span><b>${v}</b></div>`;
     $('x-sum').innerHTML = row('Отдаёте', `${amount} ${asset}`) + row('Получаете', Math.round(amount * rate).toLocaleString('ru-RU') + ' ₽') +
       row('Курс', fmtMoney(rate) + (highCheck ? ' · High-check' : '')) + row('Реквизиты', `${$('x-req').value.trim()} · ${$('x-bank').value.trim()}`);
   }
   async function submitExchange() {
+    if (xMode === 'buy') return submitBuy();
     const amount = parseFloat($('x-amount').value), checkUrl = $('x-check').value.trim(), rate = finalRate(asset);
     const requisites = $('x-req').value.trim(), bank = $('x-bank').value.trim();
     if (!amount || !rate || amount < minAmt()) { showToast('Проверьте сумму', 'error'); xGo(1); return; }
     if (requisites.length < 5 || !bank) { showToast('Укажите реквизиты и банк', 'error'); xGo(2); return; }
-    if (!CHECK_RE.test(checkUrl)) { showToast('Вставьте ссылку на чек xRocket или Crypto Bot', 'error'); return; }
+    if (!CHECK_RE.test(checkUrl)) { showToast('Вставьте ссылку на чек xRocket', 'error'); return; }
     const btn = $('x-submit'); btn.disabled = true; btn.textContent = 'Отправка…';
     try {
       const resp = await api('POST', '/api/exchange', { asset, amount, requisites: `${requisites} | ${bank}`, check_url: checkUrl, quote_id: quote && quote.id, high_check: highCheck });
+      if ($('x-remember').checked) api('POST', '/api/requisites', { requisites, bank }).then(loadSaved).catch(() => {});
+      loadQuote(true);
       ['x-amount', 'x-req', 'x-bank', 'x-check'].forEach(id => $(id).value = '');
       highCheck = false; $('hc-toggle').checked = false; xRecalc();
       switchPage('home'); xGo(1); openOrder(resp.order.id);
@@ -1288,6 +1460,81 @@
     catch (e) { showToast(e.message, 'error'); }
     finally { btn.disabled = false; }
   }
+
+
+  // ── Промокод ────────────────────────────────────────────────────────────────
+  function renderPromo() {
+    const n = $('promo-note'), st = $('pr-status'); if (!n || !st) return;
+    if (PROMO) {
+      n.innerHTML = `🎁 Промокод <strong>${escHtml(PROMO.code)}</strong>: +${fmtMoney(Number(PROMO.bonus_rub))} ₽ к курсу за 1 USDT. Применится к следующей заявке на продажу.`;
+      n.style.display = 'block';
+      st.innerHTML = `Активен <b>${escHtml(PROMO.code)}</b>: +${fmtMoney(Number(PROMO.bonus_rub))} ₽ к курсу. <a href="#" onclick="clearPromo();return false" style="color:var(--accent)">Отключить</a>`;
+    } else { n.style.display = 'none'; st.textContent = 'Бонус к курсу применится к вашей следующей заявке на продажу.'; }
+  }
+  async function activatePromo() {
+    const code = $('pr-input').value.trim(); if (!code) { showToast('Введите промокод', 'error'); return; }
+    const b = $('pr-btn'); b.disabled = true;
+    try { await api('POST', '/api/promo/activate', { code }); $('pr-input').value = ''; await loadQuote(true); showToast('Промокод применён', 'success'); }
+    catch (e) { showToast(e.message, 'error'); }
+    finally { b.disabled = false; }
+  }
+  async function clearPromo() { try { await api('POST', '/api/promo/clear', {}); await loadQuote(true); } catch (e) { showToast(e.message, 'error'); } }
+
+  // ── Сохранённые реквизиты ───────────────────────────────────────────────────
+  let savedReqs = [];
+  const maskCard = r => String(r).replace(/\d{9,}/g, m => '•••• ' + m.slice(-4));
+  async function loadSaved() { try { const d = await api('GET', '/api/requisites'); savedReqs = d.items || []; renderSaved(); } catch (e) { /* не критично */ } }
+  function renderSaved() {
+    const el = $('x-saved'); if (!el) return;
+    el.innerHTML = savedReqs.length ? '<div class="sv-label">Сохранённые реквизиты</div><div class="sv-row">' + savedReqs.map(r =>
+      `<div class="sv-chip" onclick="pickSaved(${r.id})"><span><b>${escHtml(r.bank || 'Реквизиты')}</b><small>${escHtml(maskCard(r.requisites))}</small></span><button class="sv-x" aria-label="Удалить" onclick="event.stopPropagation();delSaved(${r.id})">✕</button></div>`).join('') + '</div>' : '';
+  }
+  function pickSaved(id) { const r = savedReqs.find(x => x.id === id); if (!r) return; $('x-req').value = r.requisites; $('x-bank').value = r.bank || ''; }
+  async function delSaved(id) { savedReqs = savedReqs.filter(x => x.id !== id); renderSaved(); try { await api('DELETE', '/api/requisites/' + id); } catch (e) { loadSaved(); } }
+
+  // ── Оценка сделки и таймер оплаты ───────────────────────────────────────────
+  function ratingHtml(o) {
+    if (o.rating === 1) return '<div class="ov-note" style="background:var(--accent-dim2)">Спасибо за оценку! 💙</div>';
+    if (o.rating === -1) return '<div class="ov-note" style="background:var(--accent-dim2)">Спасибо, что сообщили. Мы разберёмся и свяжемся с вами.</div>';
+    return `<div class="rv-card"><div class="rv-q">Как прошла сделка?</div><div class="rv-btns"><button onclick="rateOrder(1)">👍 Всё хорошо</button><button onclick="rateOrder(-1)">😕 Была проблема</button></div>` +
+      '<div id="rv-more" style="display:none"><textarea class="rv-text" id="rv-text" maxlength="500" placeholder="Что пошло не так? (необязательно)"></textarea><button class="rv-send" onclick="sendRate(-1)">Отправить</button></div></div>';
+  }
+  function rateOrder(v) { if (v === 1) return sendRate(1); $('rv-more').style.display = 'block'; $('rv-text').focus(); }
+  async function sendRate(v) {
+    try { const t = $('rv-text'); await api('POST', `/api/orders/${ovId}/rate`, { rating: v, comment: v === -1 && t ? t.value.trim() : '' }); ovJson = ''; await loadOrderView(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  setInterval(() => {
+    document.querySelectorAll('[data-deadline]').forEach(el => {
+      const left = Math.floor((new Date(el.dataset.deadline) - Date.now()) / 1000), b = el.querySelector('b'); if (!b) return;
+      if (left <= 0) { b.textContent = '0:00'; if (!el.dataset.done) { el.dataset.done = '1'; ovJson = ''; setTimeout(() => { if (ovId) loadOrderView(); }, 1500); } return; }
+      b.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); el.classList.toggle('low', left < 300);
+    });
+  }, 1000);
+
+  // ── Уведомления о курсе ─────────────────────────────────────────────────────
+  let alertDir = 'above', alertAsset = 'USDT';
+  const baseNow = a => a === 'TON' ? (TON_USDT && BASE_RATE_SELL ? Math.round(TON_USDT * BASE_RATE_SELL * 100) / 100 : 0) : BASE_RATE_SELL;
+  function setAlertDir(d) {
+    alertDir = d; $('al-up').classList.toggle('on', d === 'above'); $('al-down').classList.toggle('on', d === 'below');
+    const c = baseNow(alertAsset); if (c) $('al-target').value = (d === 'above' ? c + 1 : c - 1).toFixed(2);
+  }
+  function openAlerts() {
+    alertAsset = homeAsset; $('al-asset').textContent = alertAsset; const c = baseNow(alertAsset); $('al-cur').textContent = c ? fmtMoney(c) : '—';
+    setAlertDir('above'); openModal('modal-alert'); loadAlerts();
+  }
+  async function loadAlerts() {
+    try {
+      const d = await api('GET', '/api/alerts');
+      $('al-list').innerHTML = d.items.length ? '<div class="sv-label" style="margin-top:16px">Ваши уведомления</div>' + d.items.map(a =>
+        `<div class="al-item"><span>${a.asset} ${a.direction === 'above' ? '≥' : '≤'} <b>${fmtMoney(a.target)} ₽</b></span><button class="sv-x" aria-label="Удалить" onclick="delAlert(${a.id})">✕</button></div>`).join('') : '';
+    } catch (e) { /* не критично */ }
+  }
+  async function createAlert() {
+    try { await api('POST', '/api/alerts', { asset: alertAsset, direction: alertDir, target: parseFloat($('al-target').value) }); showToast('Готово — напишем в чат с ботом, когда курс дойдёт', 'success'); loadAlerts(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function delAlert(id) { try { await api('DELETE', '/api/alerts/' + id); } catch (e) { /* ignore */ } loadAlerts(); }
 
   // ── Order window: waiting → in progress → done ──────────────────────────────
   const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1322,29 +1569,38 @@
   }
   function renderOrderView(o) {
     $('ov-title').textContent = 'Заявка #' + (o.code || o.id);
-    const [bl, bc] = OSTATUS[o.status] || [o.status, 'wait'];
+    const [bl, bc] = (o.dir === 'buy' && o.status === 'accepted') ? ['В работе', 'prog'] : (OSTATUS[o.status] || [o.status, 'wait']);
     const coin = `<span class="xc-coin${o.asset === 'TON' ? ' ton' : ''}">${o.asset === 'TON' ? TON_SVG : '₮'}</span>`;
     const [ti, td] = fmtMoney(o.rub).split(',');
     const pct = o.rub ? Math.min(100, o.sent_total / o.rub * 100) : 0;
     let h = '';
     if (o.status === 'pending') h += '<div class="ov-wait"><div class="ov-spin"></div><div class="ov-wait-t">Ожидайте</div><div class="ov-wait-s">К вам подключится ближайший свободный оператор. Заявка уже у операторов — обычно это занимает несколько минут.</div></div>';
     if (o.status === 'cancelled') h += `<div class="ov-note bad">Заявка отклонена${o.decline_reason ? '<br>Причина: ' + escHtml(o.decline_reason) : ''}</div>`;
-    h += `<div class="oc-card"><div class="oc-head">${coin}<b>${o.amount} ${o.asset} → RUB</b><span class="oc-badge ${bc}">${bl}</span></div>`;
+    h += `<div class="oc-card"><div class="oc-head">${coin}<b>${o.dir === 'buy' ? 'RUB → ' + o.amount + ' ' + o.asset : o.amount + ' ' + o.asset + ' → RUB'}</b><span class="oc-badge ${bc}">${bl}</span></div>`;
     if (o.parts.length && o.status !== 'cancelled') {
       h += '<div class="oc-parts">' + o.parts.map(p => { const [pl, pc] = PSTATUS[p.status] || [p.status, 'mute'];
         return `<div class="oc-part"><span>${o.parts.length > 1 ? 'Часть ' + p.n : 'Перевод'}, ${escHtml(p.method)}</span><b>${rubFmt(p.amount)}</b><span class="pst ${pc}">${pl}</span></div>`; }).join('') + '</div>';
     }
-    h += `<div class="oc-tl">Всего к выплате</div><div class="oc-total">${ti}<small>,${td} ₽</small></div>`;
-    if (o.status === 'accepted' || o.status === 'done')
+    h += `<div class="oc-tl">${o.dir === 'buy' ? 'К оплате' : 'Всего к выплате'}</div><div class="oc-total">${ti}<small>,${td} ₽</small></div>`;
+    if ((o.status === 'accepted' || o.status === 'done') && o.dir !== 'buy')
       h += `<div class="oc-bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="oc-sr"><div><span>Отправлено</span><b>${rubFmt(o.sent_total)}</b></div><div><span>Осталось отправить</span><b>${rubFmt(o.remaining)}</b></div></div>`;
-    else h += `<div class="oc-sr"><div><span>Курс</span><b>${o.rate ? fmtMoney(o.rate) : '—'}</b></div><div><span>Отдаёте</span><b>${o.amount} ${o.asset}</b></div></div>`;
+    else h += `<div class="oc-sr"><div><span>Курс</span><b>${o.rate ? fmtMoney(o.rate) : '—'}</b></div><div><span>${o.dir === 'buy' ? 'Получите' : 'Отдаёте'}</span><b>${o.amount} ${o.asset}</b></div></div>`;
     h += '</div>';
     const aw = o.status === 'accepted' && o.parts.find(p => p.status === 'sent');
     if (aw) h += `<div class="oc-prompt"><div class="oc-pt"><span>● Нужно ваше действие</span><span>${o.parts.length > 1 ? 'Часть ' + aw.n + ' из ' + o.parts.length : 'Перевод'}</span></div>` +
       `<div class="oc-pq">Пришло ${rubFmt(aw.amount)}?</div><div class="oc-pb"><button class="alt" onclick="confirmPart(${aw.id}, false)">Не пришли</button><button onclick="confirmPart(${aw.id}, true)">Да, получил</button></div></div>`;
+    if (o.dir === 'buy' && o.status === 'accepted') {
+      if (!o.pay_details) h += '<div class="ov-note">Оператор готовит реквизиты для оплаты — они появятся здесь и придут уведомлением. Можно написать в чат.</div>';
+      else if (!o.paid_at) h += `<div class="oc-prompt"><div class="oc-pt"><span>● Нужно ваше действие</span><span>Оплата</span></div><div class="oc-pq">Переведите ${rubFmt(o.rub)}</div><div class="oc-paydet">${escHtml(o.pay_details)}</div><div class="oc-pb"><button onclick="markPaid()">Я оплатил</button></div></div>`;
+      else h += `<div class="ov-note">Оплата отмечена — оператор проверяет поступление и отправит ${o.amount} ${o.asset} на ваш кошелёк.</div>`;
+    }
+    if (o.pay_deadline) h += `<div class="ov-note pay-left" data-deadline="${o.pay_deadline}">Оплатите в течение ${o.pay_minutes} мин, иначе заявка отменится. Осталось: <b>—</b></div>`;
+    if (o.dir === 'buy' && o.status === 'done') h += `<div class="ov-note">${o.amount} ${o.asset} отправлено на ваш кошелёк.${o.tx_ref ? '<br>TXID: ' + escHtml(o.tx_ref) : ''}</div>`;
+    if (o.promo) h += `<div class="ov-note" style="background:var(--accent-dim2)">🎁 Промокод <b>${escHtml(o.promo.code)}</b>: +${fmtMoney(Number(o.promo.bonus))} ₽ к курсу</div>`;
+    if (o.status === 'done') h += ratingHtml(o);
     const unread = Math.max(0, (o.op_msg_count || 0) - chatSeen);
     h += `<div class="oc-tiles"><div class="oc-tile" onclick="openChat()"><span class="oc-ti">${CHAT_SVG}${unread ? `<i class="oc-badge-n">${unread}</i>` : ''}</span><b>Чат с оператором</b><small>${o.status === 'pending' || o.status === 'accepted' ? 'В каждой заявке' : 'История переписки'}</small></div>` +
-      `<div class="oc-tile blue"><span class="oc-ti lock">${LOCK_SVG}</span><b>Ваши реквизиты</b><small>${escHtml(o.requisites || '')}</small></div></div>`;
+      `<div class="oc-tile blue"><span class="oc-ti lock">${LOCK_SVG}</span><b>${o.dir === 'buy' ? 'Ваш кошелёк' : 'Ваши реквизиты'}</b><small>${escHtml(o.requisites || '')}</small></div></div>`;
     $('ov-body').innerHTML = h;
   }
   async function confirmPart(pid, received) {
@@ -1765,7 +2021,7 @@
 
   // ── Settings (theme & privacy) ──────────────────────────────────────────────
   const SETTINGS_KEY = 'ee_settings';
-  const settings = { light: false, hideAmounts: false, reduceMotion: false, glass: true, haptic: true };
+  const settings = { light: false, hideAmounts: false, reduceMotion: false, glass: true, haptic: true, winter: true };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
 
   function haptic() {
@@ -1777,11 +2033,114 @@
     document.body.classList.toggle('hide-amounts', settings.hideAmounts);
     document.body.classList.toggle('reduce-motion', settings.reduceMotion);
     document.body.classList.toggle('no-glass', !settings.glass);
+    if (typeof winterSync === 'function') winterSync();
     if (tg) {
       const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
       try { tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch (e) {}
     }
   }
+  // ── Зима: снег, гирлянды, отсчёт до Нового года ──────────────────────────────
+  // Работает с 1 декабря по 20 января. Для проверки в другое время: добавьте ?winter=1 к адресу.
+  var WINTER_FORCE = /[?&]winter=1\b/.test(location.search);
+  function winterSeason() { const d = new Date(), m = d.getMonth(); return WINTER_FORCE || m === 11 || (m === 0 && d.getDate() <= 20); }
+  function winterOn() { return !!settings.winter && winterSeason(); }
+  var winterSnow = { c: null, x: null, f: [], raf: 0, w: 0, h: 0, dpr: 1 };
+  var winterTick = 0, winterGarlandsDone = false;
+
+  function winterGarland() {
+    const cols = ['#ff5c6c', '#f5b83d', '#6e9bff', '#ffffff', '#ff8fd0', '#5de0c0'];
+    let w = '', b = '';
+    for (let i = 0; i < 6; i++) {
+      const x = i * 65;
+      w += (i ? ' Q' : 'M0 4 Q') + (x + 32.5) + ' 18 ' + (x + 65) + ' 4';
+      [0.25, 0.75].forEach((t, k) => {
+        const bx = x + 65 * t, by = (1 - t) * (1 - t) * 4 + 2 * t * (1 - t) * 18 + t * t * 4, n = i * 2 + k, c = cols[n % cols.length];
+        b += '<g transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')"><rect class="cap" x="-2" y="-1" width="4" height="4" rx="1"/>' +
+             '<ellipse class="bulb" cx="0" cy="6.5" rx="3.3" ry="4.6" style="color:' + c + ';fill:' + c + ';animation-delay:' + ((n * 0.37) % 2.4).toFixed(2) + 's"/></g>';
+      });
+    }
+    return '<svg class="garland" viewBox="0 0 390 26" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path class="wire" d="' + w + '"/>' + b + '</svg>';
+  }
+  function winterBuildGarlands() {
+    if (winterGarlandsDone) return; winterGarlandsDone = true;
+    document.querySelectorAll('.rate-card, .ny-card').forEach(el => el.insertAdjacentHTML('afterbegin', winterGarland()));
+  }
+
+  function winterSnowResize() {
+    const S = winterSnow; if (!S.c) return;
+    S.dpr = Math.min(window.devicePixelRatio || 1, 2); S.w = window.innerWidth; S.h = window.innerHeight;
+    S.c.width = S.w * S.dpr; S.c.height = S.h * S.dpr; S.x.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+  }
+  function winterSnowStart() {
+    const S = winterSnow; if (S.raf) return;
+    if (!S.c) {
+      S.c = document.createElement('canvas'); S.c.id = 'snow-canvas'; document.body.appendChild(S.c); S.x = S.c.getContext('2d');
+      window.addEventListener('resize', winterSnowResize);
+    }
+    winterSnowResize();
+    const n = Math.max(30, Math.min(70, Math.round(S.w * S.h / 15000)));
+    S.f = []; for (let i = 0; i < n; i++) S.f.push(winterFlake(true));
+    let last = performance.now();
+    const loop = now => {
+      S.raf = requestAnimationFrame(loop);
+      const dt = Math.min((now - last) / 16.7, 3); last = now;
+      const light = document.documentElement.dataset.theme === 'light', rgb = light ? '120,160,235' : '255,255,255';
+      S.x.clearRect(0, 0, S.w, S.h);
+      for (const p of S.f) {
+        p.y += p.vy * dt; p.ph += 0.015 * dt; p.x += Math.sin(p.ph) * p.sw * dt;
+        if (p.y > S.h + 6) Object.assign(p, winterFlake(false));
+        S.x.beginPath(); S.x.fillStyle = 'rgba(' + rgb + ',' + p.a + ')'; S.x.arc(p.x, p.y, p.r, 0, 6.2832); S.x.fill();
+      }
+    };
+    S.raf = requestAnimationFrame(loop);
+  }
+  function winterFlake(anywhere) {
+    const S = winterSnow, r = 0.8 + Math.random() * 2;
+    return { x: Math.random() * S.w, y: anywhere ? Math.random() * S.h : -6, r: r, vy: 0.35 + r * 0.38, sw: 0.1 + Math.random() * 0.25, ph: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 };
+  }
+  function winterSnowStop() {
+    const S = winterSnow; if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
+    if (S.c) S.x.clearRect(0, 0, S.w, S.h);
+  }
+
+  function winterDays(n) { const a = n % 10, b = n % 100; return (b >= 11 && b <= 14) ? 'дней' : a === 1 ? 'день' : (a >= 2 && a <= 4) ? 'дня' : 'дней'; }
+  function winterCount() {
+    const now = new Date(), card = document.getElementById('ny-card'); if (!card) return;
+    const pad = n => String(n).padStart(2, '0');
+    if (now.getMonth() === 11) {
+      const left = Math.max(0, new Date(now.getFullYear() + 1, 0, 1) - now), t = Math.floor(left / 1000), d = Math.floor(t / 86400);
+      card.classList.remove('ny-done');
+      document.getElementById('ny-title').textContent = 'До ' + (now.getFullYear() + 1) + ' года';
+      document.getElementById('ny-sub').textContent = 'Встречаем праздники вместе с Eclipse';
+      document.getElementById('ny-d').textContent = d; document.getElementById('ny-dl').textContent = winterDays(d);
+      document.getElementById('ny-h').textContent = pad(Math.floor(t % 86400 / 3600));
+      document.getElementById('ny-m').textContent = pad(Math.floor(t % 3600 / 60));
+      document.getElementById('ny-s').textContent = pad(t % 60);
+    } else {
+      card.classList.add('ny-done');
+      document.getElementById('ny-title').textContent = 'С Новым ' + now.getFullYear() + ' годом! 🎄';
+      document.getElementById('ny-sub').textContent = 'Пусть этот год будет выгодным. Спасибо, что с нами!';
+    }
+  }
+
+  function winterSync() {
+    const on = winterOn();
+    document.body.classList.toggle('winter', on);
+    if (on) {
+      winterBuildGarlands(); winterCount();
+      if (!winterTick) winterTick = setInterval(() => { if (!document.hidden) winterCount(); }, 1000);
+      const calm = settings.reduceMotion || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (calm) winterSnowStop(); else winterSnowStart();
+    } else {
+      if (winterTick) { clearInterval(winterTick); winterTick = 0; }
+      winterSnowStop();
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!winterOn()) return;
+    if (document.hidden) winterSnowStop(); else if (!settings.reduceMotion) winterSnowStart();
+  });
+
   function initSettings() {
     ['profile-balance', 'profile-volume'].forEach(id => {
       const el = document.getElementById(id); if (el) el.classList.add('sensitive');
@@ -1804,6 +2163,7 @@
   loadUser();
   loadStatus();
   loadQuote(true);
+  loadSaved();
   refreshActiveOrder(); setInterval(refreshActiveOrder, 20000);
   { const dl = parseInt(new URLSearchParams(location.search).get('order'), 10); if (dl > 0) setTimeout(() => openOrder(dl), 500); }
   loadChart();
