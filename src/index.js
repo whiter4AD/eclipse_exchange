@@ -7,9 +7,15 @@ const path = require('path');
 const multer = require('multer');
 const quotes = require('./quotes');
 const orders = require('./orders');
+const extras = require('./extras');
+const security = require('./security');
+const demo = require('./demo');
 const captcha = require('./captcha');
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({
+  storage: multer.memoryStorage(), limits: { fileSize: 6 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => /^image\/(jpeg|png|webp)$/.test(file.mimetype) ? cb(null, true) : cb(Object.assign(new Error('Допустимы только изображения JPG, PNG или WebP'), { status: 400 })),
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -131,9 +137,13 @@ function verifyTelegramData(initData) {
   const dcs = sorted.map(([k,v]) => `${k}=${v}`).join('\n');
   const secret = crypto.createHmac('sha256','WebAppData').update(BOT_TOKEN).digest();
   const computed = crypto.createHmac('sha256',secret).update(dcs).digest('hex');
-  if (computed !== hash) return null;
+  const okSig = computed.length === hash.length && crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(hash));
+  if (!okSig) return null;
+  // Данные Telegram действуют ограниченное время: украденная строка не будет работать вечно
+  const authDate = Number(params.get('auth_date')), maxAge = (Number(process.env.INITDATA_MAX_AGE_HOURS) || 24) * 3600, now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(authDate) || now - authDate > maxAge || authDate - now > 300) return null;
   const u = params.get('user');
-  return u ? JSON.parse(u) : null;
+  try { return u ? JSON.parse(u) : null; } catch (e) { return null; }
 }
 
 async function upsertUser(tgUser) {
@@ -390,8 +400,8 @@ bot.on('callback_query', async (query_cb) => {
 });
 
 // ── Middleware ────────────────────────────────────────────────────────────────
-app.use(cors());
-app.use(express.json());
+security.apply(app, { webAppUrl });
+app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, '../public')));
 
 async function authMiddleware(req, res, next) {
@@ -410,12 +420,14 @@ async function adminMiddleware(req, res, next) {
   const tgUser = verifyTelegramData(req.headers['x-telegram-init-data']);
   if (!tgUser || !isAdmin(tgUser.id)) return res.status(403).json({ error: 'Forbidden' });
   req.tgUser = tgUser;
+  security.auditAdmin(query, req, res);
   next();
 }
 
 // Динамический курс, продажа USDT/TON с чеком, статус приёма, согласие, High-check
 quotes.register({ app, query, authMiddleware, adminMiddleware, upsertUser, getEffectiveRate, notifyManager, formatMsk, bot, MIN_RUB, webAppUrl });
 orders.register({ app, query, bot, authMiddleware, adminMiddleware, upsertUser, webAppUrl });
+extras.register({ app, query, bot, authMiddleware, adminMiddleware, upsertUser, webAppUrl });
 
 // Обёртка: ошибки в async-роутах не должны ронять процесс
 const wrap = fn => (req, res) => fn(req, res).catch(e => {
@@ -498,17 +510,27 @@ app.post('/api/referral', authMiddleware, wrap(async (req, res) => {
 }));
 
 // POST /api/deposit/fiat — SIM deposit
+// Общая проверка данных пополнения: числа, длина ссылки и только чеки xRocket
+function checkDepositBody(body) {
+  const rub = Number(body.total_rub), usdt = Number(body.usdt_amount), url = typeof body.check_url === 'string' ? body.check_url.trim() : '';
+  if (!Number.isFinite(rub) || rub <= 0 || rub > 10000000) return 'Укажите сумму';
+  if (!Number.isFinite(usdt) || usdt <= 0 || usdt > 1000000) return 'Некорректная сумма к зачислению';
+  if (!url) return 'Ссылка на чек обязательна';
+  if (url.length > 300 || !quotes.CHECK_RE.test(url)) return 'Принимаются только чеки xRocket';
+  return null;
+}
+
 app.post('/api/deposit/fiat', authMiddleware, wrap(async (req, res) => {
   const user = await upsertUser(req.tgUser);
   const { dep_type, rub_per_number, phones, total_rub, usdt_amount, check_url } = req.body;
 
   if (!dep_type) return res.status(400).json({ error: 'Тип пополнения обязателен' });
-  if (!total_rub || total_rub <= 0) return res.status(400).json({ error: 'Укажите сумму' });
-  if (!check_url) return res.status(400).json({ error: 'Ссылка на чек обязательна' });
+  const bad = checkDepositBody(req.body); if (bad) return res.status(400).json({ error: bad });
+  if (String(dep_type).length > 40) return res.status(400).json({ error: 'Некорректный тип пополнения' });
 
   const r = await query(
     `INSERT INTO orders (tg_id, type, usdt, rub, requisites, check_url) VALUES ($1, 'deposit', $2, $3, $4, $5) RETURNING *`,
-    [user.tg_id, usdt_amount, total_rub, dep_type, check_url]
+    [user.tg_id, Number(usdt_amount), Number(total_rub), String(dep_type), check_url.trim()]
   );
   const order = r.rows[0];
 
@@ -539,13 +561,12 @@ app.post('/api/deposit/fiat-qr', authMiddleware, upload.single('qr_image_file'),
   const user = await upsertUser(req.tgUser);
   const { dep_type, total_rub, usdt_amount, check_url } = req.body;
 
-  if (!total_rub || total_rub <= 0) return res.status(400).json({ error: 'Укажите сумму' });
-  if (!check_url) return res.status(400).json({ error: 'Ссылка на чек обязательна' });
+  const bad = checkDepositBody(req.body); if (bad) return res.status(400).json({ error: bad });
   if (!req.file) return res.status(400).json({ error: 'QR-изображение обязательно' });
 
   const r = await query(
     `INSERT INTO orders (tg_id, type, usdt, rub, requisites, check_url) VALUES ($1, 'deposit', $2, $3, 'QR', $4) RETURNING *`,
-    [user.tg_id, usdt_amount, total_rub, check_url]
+    [user.tg_id, Number(usdt_amount), Number(total_rub), check_url.trim()]
   );
   const order = r.rows[0];
 
@@ -609,12 +630,18 @@ app.get('/api/admin/stats', adminMiddleware, wrap(async (req, res) => {
     query("SELECT COUNT(*) as c FROM orders WHERE status='pending'"),
     query("SELECT COUNT(*) as c FROM users WHERE created_at >= CURRENT_DATE"),
   ]);
-  res.json({
+  const out = {
     totalUsers:Number(tu.rows[0].c), activeUsers:Number(au.rows[0].c),
     monthOrders:Number(mo.rows[0].c), totalRub:Number(tr.rows[0].s),
     totalUsdt:Number(tu2.rows[0].s), pending:Number(pe.rows[0].c),
     newToday:Number(nt.rows[0].c)
-  });
+  };
+  if (demo.on()) {                       // демо-режим (DEMO_STATS=1): к реальным цифрам добавляется симулируемый рост
+    const d = demo.stats();
+    out.totalUsers += d.users; out.newToday += d.newToday; out.activeUsers += d.active30; out.monthOrders += d.orders30;
+    out.totalRub += d.rub; out.totalUsdt = Math.round((out.totalUsdt + d.usdt) * 100) / 100; out.demo = true;
+  }
+  res.json(out);
 }));
 
 app.get('/api/admin/users', adminMiddleware, wrap(async (req, res) => {
@@ -700,6 +727,8 @@ app.post('/api/admin/broadcast-photo', adminMiddleware, upload.single('photo'), 
 app.all('/api/*', (req, res) => res.status(404).json({ error: `Маршрут не найден: ${req.method} ${req.path}` }));
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
+
+app.use(security.errorHandler);
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 initDB().then(() => {
