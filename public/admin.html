@@ -55,6 +55,29 @@
   .section-header { padding:18px 20px 10px; font-size:11px; font-weight:600;
     letter-spacing:0.1em; text-transform:uppercase; color:var(--text3); }
 
+  /* Аналитика и промокоды */
+  .an-card { margin:0 20px 12px; padding:14px 16px; background:var(--bg2); border:0.5px solid var(--border2); border-radius:14px; font-size:13px; }
+  .an-seg { display:flex; gap:6px; padding:0 20px 12px; }
+  .an-seg button { flex:1; padding:9px 6px; border-radius:10px; background:var(--bg2); border:0.5px solid var(--border); color:var(--text3); font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+  .an-seg button.on { background:var(--accent-dim2); border-color:rgba(var(--accent-rgb),0.4); color:var(--accent); }
+  .an-kpi { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 20px 12px; }
+  .an-kpi > div { background:var(--bg2); border:0.5px solid var(--border2); border-radius:14px; padding:13px 14px; }
+  .an-kpi b { display:block; font-size:18px; font-weight:700; }
+  .an-kpi span { display:block; font-size:11px; color:var(--text3); margin-top:3px; }
+  .an-bars { display:flex; align-items:flex-end; gap:5px; height:90px; margin-top:6px; }
+  .an-bars div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:9px; color:var(--text3); }
+  .an-bars i { display:block; width:100%; min-height:2px; border-radius:5px 5px 2px 2px; background:var(--accent); opacity:.85; }
+  .an-row { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:0.5px solid var(--border); }
+  .an-row:first-child { border-top:none; }
+  .an-row span { color:var(--text2); }
+  .pm-item { display:flex; align-items:center; gap:10px; padding:11px 0; border-top:0.5px solid var(--border); }
+  .pm-item:first-child { border-top:none; }
+  .pm-item .pm-main { flex:1; min-width:0; }
+  .pm-item b { font-size:14px; letter-spacing:.03em; }
+  .pm-item small { display:block; color:var(--text3); font-size:11px; margin-top:2px; }
+  .pm-btn { padding:7px 10px; border-radius:8px; border:0.5px solid var(--border2); background:var(--bg3); color:var(--text2); font:inherit; font-size:12px; cursor:pointer; }
+  .pm-in { width:100%; background:var(--bg3); border:0.5px solid var(--border2); border-radius:8px; padding:10px; color:var(--text); font-family:inherit; font-size:14px; box-sizing:border-box; }
+
   /* Stats grid */
   .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:0 20px; }
   .stat-card { background:var(--bg2); border:0.5px solid var(--border2); border-radius:14px; padding:16px; }
@@ -166,6 +189,7 @@
     <div class="tab" onclick="switchTab('users')">👥 Юзеры</div>
     <div class="tab" onclick="switchTab('broadcast')">📢 Рассылка</div>
     <div class="tab" onclick="switchTab('orders')">📋 Заявки</div>
+    <div class="tab" onclick="switchTab('promos')">🎁 Промо</div>
   </div>
 
   <!-- STATS -->
@@ -188,6 +212,9 @@
       <input id="st-ops" type="number" min="0" max="99" style="width:64px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:8px;padding:8px;color:var(--text);font-family:inherit">
       <button onclick="saveStatus()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer">Сохранить</button>
     </div>
+    <div class="section-header">Аналитика</div>
+    <div class="an-seg" id="an-seg"><button data-d="1" onclick="loadAnalytics(1)">24 часа</button><button data-d="7" class="on" onclick="loadAnalytics(7)">7 дней</button><button data-d="30" onclick="loadAnalytics(30)">30 дней</button></div>
+    <div id="an-content" class="loading"><div class="spinner"></div>Загрузка...</div>
     <div class="section-header">Общая статистика</div>
     <div id="stats-content" class="loading">
       <div class="spinner"></div>Загрузка...
@@ -240,6 +267,23 @@
         <div id="o-msgrow" style="display:flex;gap:8px;margin-top:10px"><input class="o-in" id="o-msg" placeholder="Сообщение клиенту" onkeydown="if(event.key==='Enter')ordSend()"><button class="o-btn pri" onclick="ordSend()">→</button></div>
       </div>
     </div>
+  </div>
+
+  <!-- PROMOS -->
+  <div class="section" id="section-promos">
+    <div class="section-header">Новый промокод</div>
+    <div class="an-card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div style="font-size:11px;color:var(--text3);margin-bottom:5px">Код</div><input class="pm-in" id="pm-code" placeholder="NEWYEAR" maxlength="32" autocomplete="off" style="text-transform:uppercase"></div>
+        <div><div style="font-size:11px;color:var(--text3);margin-bottom:5px">Бонус к курсу, ₽ за 1 USDT</div><input class="pm-in" id="pm-bonus" type="number" step="0.1" placeholder="0.5"></div>
+        <div><div style="font-size:11px;color:var(--text3);margin-bottom:5px">Лимит использований</div><input class="pm-in" id="pm-limit" type="number" min="1" placeholder="без лимита"></div>
+        <div><div style="font-size:11px;color:var(--text3);margin-bottom:5px">Действует, дней</div><input class="pm-in" id="pm-days" type="number" min="1" placeholder="без срока"></div>
+      </div>
+      <button onclick="createPromo()" style="margin-top:12px;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-weight:600;cursor:pointer">Создать</button>
+      <div style="color:var(--text3);margin-top:10px;font-size:12px;line-height:1.5">Клиент вводит код в профиле — и курс продажи на его следующей заявке выше на указанную сумму. Один код можно использовать один раз на человека.</div>
+    </div>
+    <div class="section-header">Промокоды</div>
+    <div class="an-card" id="pm-list">Загрузка…</div>
   </div>
 
   <!-- BROADCAST -->
@@ -305,12 +349,13 @@
   function switchTab(tab) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-    const tabs = ['stats','users','broadcast','orders'];
+    const tabs = ['stats','users','broadcast','orders','promos'];
     document.querySelectorAll('.tab')[tabs.indexOf(tab)].classList.add('active');
     document.getElementById('section-' + tab).classList.add('active');
-    if (tab === 'stats') loadStats();
+    if (tab === 'stats') { loadStats(); loadAnalytics(anDays); }
     if (tab === 'users') loadUsers();
     if (tab === 'orders') ordStart(); else ordStop();
+    if (tab === 'promos') loadPromos();
   }
 
   // ── Stats ───────────────────────────────────────────────────────────────────
@@ -374,6 +419,64 @@
     } catch(e) {
       el.innerHTML = `<div class="empty-state"><p style="color:var(--red)">${e.message}</p></div>`;
     }
+  }
+
+
+  // ── Аналитика ───────────────────────────────────────────────────────────────
+  let anDays = 7;
+  const anDur = sec => sec == null ? '—' : (sec < 90 ? sec + ' с' : sec < 5400 ? Math.round(sec / 60) + ' мин' : (sec / 3600).toFixed(1) + ' ч');
+  const anRub = n => Math.round(n).toLocaleString('ru-RU');
+  async function loadAnalytics(days) {
+    anDays = days || anDays;
+    document.querySelectorAll('#an-seg button').forEach(b => b.classList.toggle('on', Number(b.dataset.d) === anDays));
+    const el = document.getElementById('an-content');
+    try {
+      const a = await api('GET', '/api/admin/analytics?days=' + anDays);
+      const max = Math.max(1, ...a.series.map(x => x.rub)), conv = a.total ? Math.round(a.done / a.total * 100) : 0;
+      const rated = a.good + a.bad, rate = rated ? Math.round(a.good / rated * 100) : null;
+      el.className = '';
+      el.innerHTML = `
+        <div class="an-kpi">
+          <div><b>${anRub(a.rub)} ₽</b><span>Оборот (выполненные)</span></div>
+          <div><b>${a.done} из ${a.total}</b><span>Выполнено · ${conv}%</span></div>
+          <div><b>${anDur(a.avg_accept)}</b><span>Ожидание оператора (среднее)</span></div>
+          <div><b>${anDur(a.avg_done)}</b><span>Время выполнения (среднее)</span></div>
+          <div><b>${a.sell_done} / ${a.buy_done}</b><span>Продажи / покупки</span></div>
+          <div><b>${rate == null ? '—' : rate + '%'}</b><span>Довольны (${a.good}👍 ${a.bad}😕)</span></div>
+        </div>
+        <div class="an-card"><div style="font-weight:600">Оборот по дням, ₽</div>
+          <div class="an-bars">${a.series.map(x => `<div title="${anRub(x.rub)} ₽"><i style="height:${Math.max(2, x.rub / max * 70)}px"></i>${x.day.slice(0, 5)}</div>`).join('') || '<span style="color:var(--text3)">Нет данных</span>'}</div></div>
+        ${a.pending.n ? `<div class="an-card" style="border-color:var(--accent)">⏳ Сейчас ждут оператора: <b>${a.pending.n}</b>${a.pending.oldest_min != null ? ` · самая старая — ${a.pending.oldest_min} мин` : ''}</div>` : ''}
+        <div class="an-card"><div style="font-weight:600;margin-bottom:6px">Операторы</div>${a.operators.map(o => `<div class="an-row"><span>${OE(o.name)}</span><b>${o.done} заявок · ${anDur(o.avg_done)}</b></div>`).join('') || '<span style="color:var(--text3)">Нет данных</span>'}</div>
+        <div class="an-card"><div style="font-weight:600;margin-bottom:6px">Лучшие рефералы</div>${a.referrers.map(r => `<div class="an-row"><span>${OE(r.name)}</span><b>${r.orders} заявок · ${r.earn.toFixed(2)} USDT</b></div>`).join('') || '<span style="color:var(--text3)">Нет данных</span>'}</div>
+        ${a.problems.length ? `<div class="an-card"><div style="font-weight:600;margin-bottom:6px">Жалобы после сделки</div>${a.problems.map(p => `<div class="an-row"><span>#${OE(p.code || p.id)}</span><b style="text-align:right;font-weight:500">${OE(p.comment || 'без комментария')}</b></div>`).join('')}</div>` : ''}
+        ${a.promo_orders ? `<div class="an-card">🎁 Заявок с промокодом: <b>${a.promo_orders}</b></div>` : ''}`;
+    } catch (e) { el.className = ''; el.innerHTML = `<div class="empty-state"><p style="color:var(--red)">${OE(e.message)}</p></div>`; }
+  }
+
+  // ── Промокоды ───────────────────────────────────────────────────────────────
+  async function loadPromos() {
+    const el = document.getElementById('pm-list');
+    try {
+      const d = await api('GET', '/api/admin/promos');
+      el.innerHTML = d.items.map(p => {
+        const exp = p.expires_at ? new Date(p.expires_at) : null, dead = exp && exp < new Date();
+        return `<div class="pm-item"><div class="pm-main"><b>${OE(p.code)}</b>${!p.active ? ' <span style="color:var(--red);font-size:11px">отключён</span>' : dead ? ' <span style="color:var(--red);font-size:11px">истёк</span>' : ''}
+          <small>+${Number(p.bonus_rub).toLocaleString('ru-RU')} ₽ · использован ${p.used_count}${p.uses_limit ? ' из ' + p.uses_limit : ''}${exp ? ' · до ' + exp.toLocaleDateString('ru-RU') : ''}</small></div>
+          <button class="pm-btn" onclick="togglePromo('${OE(p.code)}')">${p.active ? 'Выключить' : 'Включить'}</button><button class="pm-btn" onclick="deletePromo('${OE(p.code)}')">✕</button></div>`;
+      }).join('') || '<span style="color:var(--text3)">Промокодов пока нет</span>';
+    } catch (e) { el.innerHTML = `<span style="color:var(--red)">${OE(e.message)}</span>`; }
+  }
+  async function createPromo() {
+    try {
+      await api('POST', '/api/admin/promos', { code: document.getElementById('pm-code').value, bonus_rub: parseFloat(document.getElementById('pm-bonus').value), uses_limit: document.getElementById('pm-limit').value, days: document.getElementById('pm-days').value });
+      ['pm-code', 'pm-bonus', 'pm-limit', 'pm-days'].forEach(id => document.getElementById(id).value = ''); showToast('Промокод создан', 'success'); loadPromos();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function togglePromo(code) { try { await api('POST', '/api/admin/promos/' + encodeURIComponent(code) + '/toggle', {}); loadPromos(); } catch (e) { showToast(e.message, 'error'); } }
+  async function deletePromo(code) {
+    if (!confirm('Удалить промокод ' + code + '?')) return;
+    try { await api('DELETE', '/api/admin/promos/' + encodeURIComponent(code)); loadPromos(); } catch (e) { showToast(e.message, 'error'); }
   }
 
   // ── Users ───────────────────────────────────────────────────────────────────
@@ -607,8 +710,8 @@
       $('o-list').innerHTML = d.orders.length ? d.orders.map(o => {
         const s = OST[o.status] || [o.status, ''];
         return `<div class="user-item" style="cursor:pointer" onclick="ordOpen(${o.id})"><div class="user-info">
-          <div class="user-name">${o.high_check ? '⭐ ' : ''}#${o.code || o.id} · ${OE(o.user)}</div>
-          <div class="user-tag">${o.amount} ${OE(o.asset)} → ${OR(o.rub)} ₽</div>
+          <div class="user-name">${o.dir === 'buy' ? '🛒 ' : ''}${o.high_check ? '⭐ ' : ''}#${o.code || o.id} · ${OE(o.user)}</div>
+          <div class="user-tag">${o.dir === 'buy' ? OR(o.rub) + ' ₽ → ' + o.amount + ' ' + OE(o.asset) : o.amount + ' ' + OE(o.asset) + ' → ' + OR(o.rub) + ' ₽'}</div>
           <div style="margin-top:4px;font-size:11px;color:${s[1]}">${s[0]}${o.last_sender === 'user' ? ' · 💬 ждёт ответа' : ''}</div></div></div>`;
       }).join('') : '<div class="empty-state">Заявок нет</div>';
     } catch (e) { showToast(e.message, 'error'); }
@@ -631,17 +734,19 @@
       const open = v.status === 'pending' || v.status === 'accepted';
       $('o-info').innerHTML = `<div style="font-size:16px;font-weight:700;margin-bottom:6px">${v.high_check ? '⭐ ' : ''}Заявка #${v.code || v.id} <span style="font-size:12px;color:${s[1]}">${s[0]}</span></div>
         <div class="o-row"><span>Клиент</span><b>${u.username ? '@' + OE(u.username) : OE(u.first_name || '—')} · ${u.tg_id}</b></div>
-        <div class="o-row"><span>Отдаёт</span><b>${v.amount} ${OE(v.asset)}</b></div>
+        <div class="o-row"><span>${v.dir === 'buy' ? 'Покупает' : 'Отдаёт'}</span><b>${v.amount} ${OE(v.asset)}</b></div>
         <div class="o-row"><span>Курс</span><b>${v.rate ? OR(v.rate) : '—'}</b></div>
-        <div class="o-row"><span>К выплате</span><b>${OR(v.rub)} ₽</b></div>
-        <div class="o-row"><span>Отправлено</span><b>${OR(v.sent_total)} ₽ · осталось ${OR(v.remaining)} ₽</b></div>
-        <div class="o-row"><span>Реквизиты</span><b style="user-select:all">${OE(v.requisites)}</b></div>
-        <div class="o-row"><span>Чек</span><b><a href="${OE(v.check_url)}" style="color:var(--accent)" onclick="openCheck(event,this.href)">открыть</a></b></div>
+        <div class="o-row"><span>${v.dir === 'buy' ? 'К оплате' : 'К выплате'}</span><b>${OR(v.rub)} ₽</b></div>
+        ${v.dir === 'buy' ? (v.paid_at ? '<div class="o-row"><span>Оплата</span><b>клиент отметил ✓</b></div>' : '') : `<div class="o-row"><span>Отправлено</span><b>${OR(v.sent_total)} ₽ · осталось ${OR(v.remaining)} ₽</b></div>`}
+        <div class="o-row"><span>${v.dir === 'buy' ? 'Кошелёк' : 'Реквизиты'}</span><b style="user-select:all">${OE(v.requisites)}</b></div>
+        ${v.dir === 'buy' ? (v.pay_details ? `<div class="o-row"><span>Реквизиты оплаты</span><b>${OE(v.pay_details)}</b></div>` : '') : `<div class="o-row"><span>Чек</span><b><a href="${OE(v.check_url)}" style="color:var(--accent)" onclick="openCheck(event,this.href)">открыть</a></b></div>`}
         ${v.operator ? `<div class="o-row"><span>Оператор</span><b>${OE(v.operator)}</b></div>` : ''}
-        ${v.decline_reason ? `<div class="o-row"><span>Причина отказа</span><b>${OE(v.decline_reason)}</b></div>` : ''}`;
+        ${v.decline_reason ? `<div class="o-row"><span>Причина отказа</span><b>${OE(v.decline_reason)}</b></div>` : ''}
+        ${v.promo ? `<div class="o-row"><span>Промокод</span><b>${OE(v.promo.code)} (+${OR(v.promo.bonus)} ₽ к курсу)</b></div>` : ''}
+        ${v.rating != null ? `<div class="o-row"><span>Оценка клиента</span><b>${v.rating === 1 ? '👍 всё хорошо' : '😕 была проблема'}</b></div>` : ''}`;
 
       // блок действий перерисовываем только при изменении, чтобы не стирать введённый текст
-      const sig = JSON.stringify([v.status, v.parts.map(p => [p.id, p.status, p.amount])]);
+      const sig = JSON.stringify([v.status, v.pay_details, v.paid_at, v.parts.map(p => [p.id, p.status, p.amount])]);
       if (sig !== oSig) {
         oSig = sig;
         const anyDone = v.parts.some(p => p.status !== 'planned'), sentNow = v.parts.some(p => p.status === 'sent');
@@ -649,6 +754,7 @@
         const declineBox = `<input class="o-in" id="o-reason" placeholder="Причина отказа (увидит клиент)" style="margin-bottom:8px"><button class="o-btn bad" onclick="ordDecline()">❌ Отклонить заявку</button>`;
         let h = '';
         if (v.status === 'pending') h = `<button class="o-btn pri" style="width:100%;margin-bottom:12px" onclick="oPost('/accept')">✅ Принять заявку</button>${declineBox}`;
+        else if (v.status === 'accepted' && v.dir === 'buy') h = buyActions(v);
         else if (v.status === 'accepted') {
           h = `<div class="section-header" style="padding:0 0 8px">Переводы клиенту</div>` + v.parts.map(p => {
             const canSend = !sentNow && (p.status === 'disputed' || (p.status === 'planned' && firstPl && firstPl.id === p.id));
@@ -689,6 +795,17 @@
     $('o-msg').value = '';
     if (!(await oPost('/messages', { text: t }))) $('o-msg').value = t;
   }
+  // Покупка: реквизиты для оплаты → клиент платит → оператор отправляет крипту
+  function buyActions(v) {
+    return `<div class="section-header" style="padding:0 0 8px">Оплата клиента</div>
+      <textarea class="o-in" id="o-pay" rows="3" placeholder="Реквизиты для оплаты (карта / СБП / банк). Сумма: ${OR(v.rub)} ₽">${OE(v.pay_details || '')}</textarea>
+      <button class="o-btn pri" style="margin-top:8px" onclick="ordPay()">${v.pay_details ? 'Обновить реквизиты' : 'Отправить реквизиты клиенту'}</button>
+      ${v.paid_at ? '<div style="margin-top:12px;font-weight:700;font-size:13px">✓ Клиент отметил оплату — проверьте поступление</div>' : ''}
+      ${v.pay_details ? `<div style="margin-top:14px"><input class="o-in" id="o-tx" placeholder="TXID / ссылка на перевод (необязательно)"><button class="o-btn pri" style="margin-top:8px;width:100%" onclick="ordCrypto()">✅ Крипта отправлена — завершить</button></div>` : ''}
+      ${v.paid_at ? '' : `<input class="o-in" id="o-reason" placeholder="Причина отказа (увидит клиент)" style="margin:14px 0 8px"><button class="o-btn bad" onclick="ordDecline()">❌ Отклонить заявку</button>`}`;
+  }
+  const ordPay = () => oPost('/pay-details', { text: ($('o-pay').value || '').trim() });
+  const ordCrypto = () => { if (confirm('Отправили криптовалюту клиенту? Заявка будет завершена.')) oPost('/crypto-sent', { tx: ($('o-tx').value || '').trim() }); };
   { const q = new URLSearchParams(location.search).get('order'); if (/^\d+$/.test(q || '')) { switchTab('orders'); ordOpen(Number(q)); } }
 
   // Init
