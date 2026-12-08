@@ -1232,7 +1232,7 @@
 
   // ── State ───────────────────────────────────────────────────────────────────
   const $ = id => document.getElementById(id);
-  let PROMO = null;
+  let PROMO = null, BUY_MIN = 5000;
   let RATE_SELL = 0, BASE_RATE_SELL = 0, TON_USDT = 0;
   let MIN_AMOUNT = 5;
   let HC_DISCOUNT = 0.01, HC_MIN_RUB = 5000, highCheck = false;
@@ -1265,7 +1265,7 @@
     try {
       const q = await api('GET', '/api/quote');
       const changed = quote && (q.sell_rate !== quote.sell_rate || q.ton_usdt !== quote.ton_usdt);
-      quote = q; quoteLeft = q.seconds_left; PROMO = q.promo || null;
+      quote = q; quoteLeft = q.seconds_left; PROMO = q.promo || null; BUY_MIN = Number(q.buy_min_rub) || 5000;
       BASE_RATE_SELL = q.base_sell; RATE_SELL = q.sell_rate; TON_USDT = q.ton_usdt || 0; RUB_BUY = q.rub_buy_rate || 0;
       HC_DISCOUNT = q.hc_discount ?? HC_DISCOUNT; HC_MIN_RUB = q.hc_min_rub ?? HC_MIN_RUB; MIN_AMOUNT = q.min_amount ?? MIN_AMOUNT;
       renderRates();
@@ -1364,13 +1364,13 @@
 
   function xRecalc() {
     const buy = xMode === 'buy', val = parseFloat($('x-amount').value);
-    const rate = buy ? buyRate(asset) : finalRate(asset), min = buy ? Math.ceil(MIN_AMOUNT * rate) : minAmt();
+    const rate = buy ? buyRate(asset) : finalRate(asset), min = buy ? Math.max(BUY_MIN, Math.ceil(MIN_AMOUNT * rate)) : minAmt();
     $('x-rate').textContent = rate ? 'Курс ' + fmtMoney(rate) : 'Курс —';
     $('x-hint').textContent = rate ? (buy ? `От ${min.toLocaleString('ru-RU')} ₽` : `От ${min} ${asset}`) : (asset === 'TON' ? 'Курс TON временно недоступен' : '—');
     const res = $('x-result'), warn = $('x-warn'); warn.classList.remove('show');
     let ok = false;
     if (val > 0 && rate) {
-      if (val < min) { res.innerHTML = '—'; warn.textContent = buy ? `Минимальная сумма — ${min.toLocaleString('ru-RU')} ₽ (${MIN_AMOUNT} ${asset})` : `Минимальная сумма — ${min} ${asset}`; warn.classList.add('show'); }
+      if (val < min) { res.innerHTML = '—'; warn.textContent = buy ? `Минимальная сумма покупки — ${min.toLocaleString('ru-RU')} ₽` : `Минимальная сумма — ${min} ${asset}`; warn.classList.add('show'); }
       else { res.innerHTML = buy ? bigAmount(Math.floor(val / rate * 100) / 100, asset) : bigAmount(val * rate, '₽'); ok = true; }
     } else res.innerHTML = '—';
     fitResult(res);
@@ -1404,7 +1404,7 @@
   }
   async function submitBuy() {
     const c = buyCalc(), address = $('x-addr').value.trim(), network = asset === 'TON' ? 'TON' : $('x-net').value;
-    if (!c.amount || c.amount < MIN_AMOUNT) { showToast('Проверьте сумму', 'error'); xGo(1); return; }
+    if (!c.amount || c.amount < MIN_AMOUNT || parseFloat($('x-amount').value) < BUY_MIN) { showToast(`Минимальная сумма покупки — ${BUY_MIN.toLocaleString('ru-RU')} ₽`, 'error'); xGo(1); return; }
     if (!WALLET_RE[network].test(address)) { showToast('Проверьте адрес кошелька и сеть', 'error'); xGo(2); return; }
     const btn = $('x-submit'); btn.disabled = true; btn.textContent = 'Отправка…';
     try {
@@ -1423,6 +1423,11 @@
     window.scrollTo(0, 0);
   }
   function xNext2() {
+    if (xMode === 'buy') {   // покупка: проверяем адрес кошелька и сеть, а не реквизиты карты
+      const net = asset === 'TON' ? 'TON' : $('x-net').value;
+      if (!WALLET_RE[net].test($('x-addr').value.trim())) { showToast('Проверьте адрес кошелька и сеть', 'error'); return; }
+      xGo(3); return;
+    }
     if ($('x-req').value.trim().length < 5) { showToast('Укажите реквизиты', 'error'); return; }
     if (!$('x-bank').value.trim()) { showToast('Укажите банк', 'error'); return; }
     xGo(3);
