@@ -1,4 +1,7 @@
-const on = () => /^(1|true|yes|on)$/i.test(String(process.env.DEMO_STATS || ''));
+// Демо-статистика для личного проекта: к реальным цифрам в админке добавляется симулируемый рост,
+// который накапливается каждый день сам (даже без заявок и новых пользователей).
+// Включено по умолчанию; выключить — переменная DEMO_STATS=0. DEMO_START — дата, с которой копится «история» (по умолчанию 2026-11-01).
+const on = () => !/^(0|false|no|off)$/i.test(String(process.env.DEMO_STATS || ''));
 const START = () => (/^\d{4}-\d{2}-\d{2}$/.test(process.env.DEMO_START || '') ? process.env.DEMO_START : '2026-11-01');
 const USDT_RATE = 94;
 
