@@ -45,4 +45,19 @@ function period(days) {
            series: s.days.map(d => ({ key: d.key, day: label(d.key), done: Math.round(d.orders * 0.82), rub: Math.round(d.rub * 0.82) })) };
 }
 
-module.exports = { on, stats, period, label, _day: day };
+// Операторы: демо-заявки делятся между ними так, что сумма точно равна числу демо-выполненных заявок
+const OPS = [['@lllNiko', 0.34, 150], ['@smazliviy', 0.27, 195], ['@LegendLocQ', 0.22, 170], ['@the9lucker', 0.17, 230]];
+function mergeOperators(real, doneTotal) {
+  const raw = OPS.map(o => doneTotal * o[1]), cnt = raw.map(Math.floor);
+  let left = doneTotal - cnt.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - cnt[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { cnt[i]++; left--; } });
+  const out = real.map(o => ({ ...o })), k = today().key;
+  OPS.forEach((o, i) => {
+    const avg = Math.round(o[2] + (rng(k + o[0])() - 0.5) * 30), row = out.find(r => String(r.name).toLowerCase() === o[0].toLowerCase());
+    if (row) { row.done += cnt[i]; if (row.avg_done == null) row.avg_done = avg; }   // если такой оператор уже есть среди реальных — складываем
+    else out.push({ name: o[0], done: cnt[i], avg_done: avg });
+  });
+  return out.sort((a, b) => b.done - a.done);
+}
+
+module.exports = { on, stats, period, label, mergeOperators, _day: day };
