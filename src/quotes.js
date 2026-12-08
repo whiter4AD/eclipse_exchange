@@ -4,6 +4,7 @@
 const https = require('https');
 const promo = require('./promo');
 
+const BUY_MIN_RUB = Number(process.env.BUY_MIN_RUB) || 5000;   // минимальная сумма покупки, ₽
 const BUY_MARKUP = Number(process.env.BUY_MARKUP_RUB ?? 15);   // покупка за ₽: курс выше рыночного на 15 ₽
 const SPREAD = Number(process.env.SPREAD_RUB ?? 0);   // наценка к рыночному курсу, ₽ (0 = клиент получает рыночный курс)
 const TTL_SEC = 600;          // котировка живёт 10 минут
@@ -230,7 +231,7 @@ function register(d) {
     const sell = await getEffectiveRate(user, Number(q.sell_rate), 'sell');
     const buy = await getEffectiveRate(user, Number(q.buy_rate), 'buy');
     const pr = await promo.activePromo(query, user.tg_id).catch(() => null);
-    res.json({ promo: pr, id: q.id, seconds_left: Math.max(0, Math.floor(Number(q.left))),
+    res.json({ promo: pr, buy_min_rub: BUY_MIN_RUB, id: q.id, seconds_left: Math.max(0, Math.floor(Number(q.left))),
       base_sell: Number(q.sell_rate), base_buy: Number(q.buy_rate),
       sell_rate: round2(sell.rate), buy_rate: round2(buy.rate),
       rub_buy_rate: round2(Number(q.market) + BUY_MARKUP), hc_discount: HC_DISCOUNT, hc_min_rub: HC_MIN_RUB, min_amount: MIN_AMOUNT,
@@ -302,6 +303,7 @@ function register(d) {
     const network = asset === 'TON' ? 'TON' : (req.body.network === 'BEP20' ? 'BEP20' : 'TRC20');
     const address = String(req.body.address || '').trim(), rubIn = Number(req.body.rub);
     if (!Number.isFinite(rubIn) || rubIn <= 0) return res.status(400).json({ error: 'Некорректная сумма' });
+    if (rubIn < BUY_MIN_RUB) return res.status(400).json({ error: `Минимальная сумма покупки — ${BUY_MIN_RUB.toLocaleString('ru-RU')} ₽` });
     if (!WALLET_RE[network].test(address)) return res.status(400).json({ error: `Неверный адрес кошелька для сети ${network}` });
     const gate = await orderGate(user); if (gate) return res.status(gate.status).json(gate.body);
     const q = await loadQuote(query, req.body.quote_id, user.tg_id);
