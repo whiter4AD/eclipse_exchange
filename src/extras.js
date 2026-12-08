@@ -251,7 +251,7 @@ function register(d) {
       GROUP BY date_trunc('day', created_at AT TIME ZONE 'Europe/Moscow') ORDER BY date_trunc('day', created_at AT TIME ZONE 'Europe/Moscow')`, [Math.max(days, 7)])).rows;
     const ops = (await query(`SELECT operator_name AS name, COUNT(*) FILTER (WHERE status='done')::int AS done,
         AVG(EXTRACT(EPOCH FROM (finished_at - accepted_at))) FILTER (WHERE status='done') AS avg_done
-      FROM orders WHERE ${W} AND operator_name IS NOT NULL GROUP BY operator_name ORDER BY done DESC LIMIT 5`, [days])).rows;
+      FROM orders WHERE ${W} AND operator_name IS NOT NULL GROUP BY operator_name ORDER BY done DESC LIMIT 8`, [days])).rows;
     const refs = (await query(`SELECT o.ref_tg_id, u.username, u.first_name, COUNT(*)::int AS orders, COALESCE(SUM(o.ref_earn_usdt),0) AS earn
       FROM orders o LEFT JOIN users u ON u.tg_id=o.ref_tg_id
       WHERE o.type='exchange' AND o.status='done' AND o.ref_tg_id IS NOT NULL AND o.created_at > NOW() - make_interval(days => $1::int)
@@ -260,6 +260,7 @@ function register(d) {
     const bad = (await query(`SELECT id, code, rating_comment FROM orders WHERE type='exchange' AND rating=-1 AND created_at > NOW() - make_interval(days => $1::int) ORDER BY id DESC LIMIT 5`, [days])).rows;
     let outS = { total: s.total, done: s.done, cancelled: s.cancelled, buy_done: s.buy_done, sell_done: s.sell_done, rub: Number(s.rub), usdt: Number(s.usdt),
       avg_accept: s.avg_accept == null ? null : Math.round(Number(s.avg_accept)), avg_done: s.avg_done == null ? null : Math.round(Number(s.avg_done)), good: s.good, bad: s.bad };
+    let opsOut = ops.map(x => ({ name: x.name, done: x.done, avg_done: x.avg_done == null ? null : Math.round(Number(x.avg_done)) }));
     let seriesOut = series.map(x => ({ day: x.day, done: x.done, rub: Number(x.rub) })), isDemo = false;
     if (demo.on()) {                       // демо-режим: к реальным цифрам добавляется симулируемый рост
       const p = demo.period(days); isDemo = true;
@@ -268,6 +269,7 @@ function register(d) {
       outS.total += p.orders; outS.done += p.done; outS.cancelled += Math.round(p.orders * 0.1); outS.rub += p.rub; outS.usdt = Math.round((outS.usdt + p.usdt) * 100) / 100;
       outS.sell_done += Math.round(p.done * 0.75); outS.buy_done += p.done - Math.round(p.done * 0.75);
       outS.good += Math.round(p.done * 0.4); outS.bad += Math.round(p.done * 0.03);
+      opsOut = demo.mergeOperators(opsOut, p.done);
       if (outS.avg_accept == null) outS.avg_accept = 85; if (outS.avg_done == null) outS.avg_done = 420;
       const byDay = new Map(seriesOut.map(x => [x.day, x]));
       for (const d of p.series) { const r = byDay.get(d.day); if (r) { r.done += d.done; r.rub += d.rub; } else byDay.set(d.day, { day: d.day, done: d.done, rub: d.rub }); }
@@ -279,7 +281,7 @@ function register(d) {
       rub: outS.rub, usdt: outS.usdt, avg_accept: outS.avg_accept, avg_done: outS.avg_done,
       good: outS.good, bad: outS.bad, promo_orders: s.promo_orders,
       series: seriesOut,
-      operators: ops.map(x => ({ name: x.name, done: x.done, avg_done: x.avg_done == null ? null : Math.round(Number(x.avg_done)) })),
+      operators: opsOut,
       referrers: refs.map(x => ({ name: x.username ? '@' + x.username : (x.first_name || String(x.ref_tg_id)), orders: x.orders, earn: Number(x.earn) })),
       pending: { n: wait.n, oldest_min: wait.oldest ? Math.round((Date.now() - new Date(wait.oldest).getTime()) / 60000) : null },
       problems: bad.map(x => ({ id: x.id, code: x.code || null, comment: x.rating_comment || '' })),
