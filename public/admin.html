@@ -204,6 +204,8 @@
         <button onclick="saveRate()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer">Сохранить</button>
       </div>
       <div style="color:var(--text3);margin-top:8px">Поправка прибавляется к рыночному курсу (например +6, если источник ниже P2P). Действует на новые котировки.</div>
+      <button onclick="probeSources()" style="margin-top:10px;background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2);border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer">Проверить источники курса</button>
+      <div id="rt-src" style="margin-top:10px;font-size:12px;line-height:1.7"></div>
     </div>
     <div class="section-header">Приём заявок</div>
     <div style="margin:0 20px 18px;padding:14px 16px;background:var(--bg2);border:0.5px solid var(--border2);border-radius:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
@@ -835,6 +837,15 @@
       w.textContent = r.override ? '⚠️ Курс задан вручную переменной MARKET_RATE_OVERRIDE' : '⚠️ Это не P2P-курс, а резервный источник — он обычно ниже P2P. Подберите поправку.';
       document.getElementById('rt-adj').value = r.adjust;
     } catch (e) { document.getElementById('rt-info').textContent = e.message; }
+  }
+  async function probeSources() {
+    const el = document.getElementById('rt-src'); el.textContent = 'Проверяю…';
+    try {
+      const r = await api('GET', '/api/admin/rate/sources');
+      const row = x => `<div style="display:flex;justify-content:space-between;gap:10px"><span style="color:var(--text2)">${OE(x.name)}</span><b style="${x.error ? 'color:var(--red);font-weight:500' : ''}">${x.error ? OE(x.error) : x.value.toFixed(4).replace(/\.?0+$/, '')} <span style="color:var(--text3);font-weight:400">${x.ms} мс</span></b></div>`;
+      el.innerHTML = `<div style="font-weight:600;margin-bottom:4px">USDT → ₽ (используется: ${OE(r.active ? r.active.source : '—')}${r.pinned ? ', закреплён ' + OE(r.pinned) : ''})</div>${r.usdt.map(row).join('')}
+        <div style="font-weight:600;margin:10px 0 4px">TON → USDT (сейчас: ${r.ton_now || '—'}, берётся медиана)</div>${r.ton.map(row).join('')}`;
+    } catch (e) { el.textContent = e.message; }
   }
   async function saveRate() {
     try { await api('POST', '/api/admin/rate', { adjust: parseFloat(document.getElementById('rt-adj').value) || 0 }); await loadRate(); }
