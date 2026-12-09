@@ -4,6 +4,7 @@ const quotes = require('./quotes');
 const orders = require('./orders');
 const promo = require('./promo');
 const demo = require('./demo');
+const activity = require('./activity');
 const { esc, ce, sendRich } = quotes;
 
 const round2 = n => Math.round(n * 100) / 100;
@@ -75,16 +76,17 @@ function register(d) {
   }
 
   // 3) Уведомления о курсе
+  let alertCache = null;   // открытые уведомления держим в памяти: проверка курса не обращается к базе, пока ничего не сработало
   async function checkAlerts() {
-    const open = (await query('SELECT * FROM rate_alerts WHERE fired_at IS NULL')).rows;
-    await query("DELETE FROM rate_alerts WHERE fired_at < NOW() - INTERVAL '7 days'");
-    if (!open.length) return;
-    const cur = await quotes.currentRates(query, bot);
+    if (alertCache === null) alertCache = (await query('SELECT * FROM rate_alerts WHERE fired_at IS NULL')).rows;
+    if (!alertCache.length) return;
+    const cur = await quotes.currentRates(query, bot), open = alertCache.slice();
     for (const a of open) {
       const now = a.asset === 'TON' ? cur.sell_ton : cur.sell;
       if (!now) continue;
       const hit = a.direction === 'above' ? now >= Number(a.target) : now <= Number(a.target);
       if (!hit) continue;
+      alertCache = alertCache.filter(x => x.id !== a.id);
       const f = await one('UPDATE rate_alerts SET fired_at=NOW() WHERE id=$1 AND fired_at IS NULL RETURNING id', [a.id]);
       if (!f) continue;
       const word = a.direction === 'above' ? 'поднялся до' : 'опустился до';
@@ -97,6 +99,7 @@ function register(d) {
   const RETENTION_DAYS = Number(process.env.RETENTION_DAYS === undefined ? 60 : process.env.RETENTION_DAYS) || 0;
   let lastScrub = 0;
   async function scrubOld() {
+    await query("DELETE FROM rate_alerts WHERE fired_at < NOW() - INTERVAL '7 days'");
     if (!RETENTION_DAYS || Date.now() - lastScrub < 6 * 3600 * 1000) return;
     lastScrub = Date.now();
     const r = await query(`UPDATE orders SET requisites = regexp_replace(requisites, '\\d{5,}(\\d{4})', '•••• \\1', 'g')
@@ -106,9 +109,13 @@ function register(d) {
 
   if (!timersStarted) {
     timersStarted = true;
+    let firstRun = true;
     const tick = async () => {
       try { await initSchema(query); } catch (e) { return console.warn('[extras] schema:', e.message); }
-      for (const job of [expireBuys, alertPending, checkAlerts, scrubOld]) { try { await job(); } catch (e) { console.warn('[extras]', job.name, e.message); } }
+      // Задачи с базой — только пока в приложении есть активность (база и так не спит); курс для уведомлений проверяется из памяти
+      const jobs = activity.recent(45 * 60 * 1000) || firstRun ? [expireBuys, alertPending, scrubOld, checkAlerts] : [checkAlerts];
+      firstRun = false;
+      for (const job of jobs) { try { await job(); } catch (e) { console.warn('[extras]', job.name, e.message); } }
     };
     setTimeout(tick, 15000).unref();
     setInterval(tick, 60 * 1000).unref();
@@ -171,12 +178,15 @@ function register(d) {
     if (!now) return res.status(503).json({ error: 'Курс сейчас недоступен, попробуйте позже' });
     if (direction === 'above' && target <= now) return res.status(400).json({ error: `Сейчас курс уже ${fmt(now)} ₽ — укажите значение выше` });
     if (direction === 'below' && target >= now) return res.status(400).json({ error: `Сейчас курс ${fmt(now)} ₽ — укажите значение ниже` });
-    await query('INSERT INTO rate_alerts (tg_id, asset, direction, target) VALUES ($1,$2,$3,$4)', [user.tg_id, asset, direction, target]);
+    const ins = await one('INSERT INTO rate_alerts (tg_id, asset, direction, target) VALUES ($1,$2,$3,$4) RETURNING *', [user.tg_id, asset, direction, target]);
+    if (alertCache) alertCache.push(ins);
     res.json({ success: true });
   }));
   app.delete('/api/alerts/:id', authMiddleware, gate(async (req, res) => {
     const user = await upsertUser(req.tgUser);
-    await query('DELETE FROM rate_alerts WHERE id=$1 AND tg_id=$2', [parseInt(req.params.id, 10) || 0, user.tg_id]);
+    const delId = parseInt(req.params.id, 10) || 0;
+    await query('DELETE FROM rate_alerts WHERE id=$1 AND tg_id=$2', [delId, user.tg_id]);
+    if (alertCache) alertCache = alertCache.filter(x => !(x.id === delId && String(x.tg_id) === String(user.tg_id)));
     res.json({ success: true });
   }));
 
