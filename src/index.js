@@ -10,6 +10,7 @@ const orders = require('./orders');
 const extras = require('./extras');
 const security = require('./security');
 const demo = require('./demo');
+const activity = require('./activity');
 const captcha = require('./captcha');
 
 const upload = multer({
@@ -32,13 +33,28 @@ if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL not set.'); pro
 // ── PostgreSQL ────────────────────────────────────────────────────────────────
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: { rejectUnauthorized: false },
+  max: 8,
+  idleTimeoutMillis: 30000,          // свободные соединения закрываем сами, пока их не оборвал сервер
+  connectionTimeoutMillis: 20000,    // запас на «пробуждение» базы (Neon просыпается за 1–3 секунды)
+  keepAlive: true,
 });
+pool.on('error', e => console.warn('pg pool:', e.message));   // без этого обрыв соединения с базой мог бы уронить весь процесс
 
+const DB_RETRY = /Connection terminated|ECONNRESET|ETIMEDOUT|timeout exceeded when trying to connect|server closed the connection/i;
 async function query(text, params) {
-  const client = await pool.connect();
-  try { return await client.query(text, params); }
-  finally { client.release(); }
+  for (let attempt = 0; ; attempt++) {
+    let client, broken = false, stage = 'connect';
+    try {
+      client = await pool.connect(); stage = 'query';
+      return await client.query(text, params);
+    } catch (e) {
+      broken = DB_RETRY.test(e.message);
+      // один повтор: если не удалось подключиться (база просыпалась) или оборвался безопасный SELECT
+      if (attempt < 1 && broken && (stage === 'connect' || /^\s*(SELECT|WITH)\b/i.test(text))) { await new Promise(r => setTimeout(r, 700)); continue; }
+      throw e;
+    } finally { if (client) client.release(broken); }
+  }
 }
 
 async function initDB() {
@@ -210,6 +226,8 @@ function refLink(username, code) {
 
 // ── Telegram Bot ──────────────────────────────────────────────────────────────
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+bot.on('message', () => activity.touch());
+bot.on('callback_query', () => activity.touch());
 try { require('./botguard')(bot); } catch (e) { console.warn('botguard не подключён:', e.message); } // логи ошибок бота, авто-исправление WEBAPP_URL
 const webAppUrl = () => process.env.WEBAPP_URL || 'https://your-app.railway.app';
 
@@ -401,6 +419,8 @@ bot.on('callback_query', async (query_cb) => {
 
 // ── Middleware ────────────────────────────────────────────────────────────────
 security.apply(app, { webAppUrl });
+app.get('/healthz', (req, res) => res.type('text/plain').send('ok'));   // для пинга (UptimeRobot): базу не трогает
+app.use('/api', (req, res, next) => { activity.touch(); next(); });
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, '../public')));
 
