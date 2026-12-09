@@ -63,19 +63,33 @@ const SOURCES = [
     if (!v.length) throw new Error('no data');
     return v.reduce((a, b) => a + b, 0) / v.length;
   }],
+  ['binance-p2p', async () => {   // Binance с серверов Render отвечает (спот-курс TON приходит именно оттуда), P2P-объявления берём оттуда же
+    const side = async tradeType => {
+      const j = await httpJson('https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search', { method: 'POST', body: { fiat: 'RUB', page: 1, rows: 10, tradeType, asset: 'USDT', countries: [], proMerchantAds: false, shieldMerchantAds: false, filterType: 'all', periods: [], additionalKycVerifyFilter: 0, publisherType: null, payTypes: [], classifies: ['mass', 'profession'] } });
+      const p = ((j && j.data) || []).map(i => Number(i && i.adv && i.adv.price)).filter(Number.isFinite).slice(0, 10);
+      if (p.length < 3) throw new Error('few ads');
+      return median(p);
+    };
+    const r = await Promise.allSettled([side('BUY'), side('SELL')]);
+    const v = r.filter(x => x.status === 'fulfilled').map(x => x.value);
+    if (!v.length) throw new Error('no data');
+    return v.reduce((x, y) => x + y, 0) / v.length;
+  }],
   ['coingecko', async () => (await httpJson('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=rub')).tether.rub],
   ['cbr-usd', async () => (await httpJson('https://www.cbr-xml-daily.ru/daily_json.js')).Valute.USD.Value],
 ];
 
 // Курс TON в USDT (рубли считаем как TON/USDT × курс USDT → тот же спред)
+// С 15 июня 2026 токен Toncoin называется Gram (тикер GRAM, сеть по-прежнему TON). Биржи убрали пары TON/USDT
+// (Binance — 30 июня) и открыли GRAM/USDT, поэтому цену берём по GRAM. Старые пары TON отдают устаревшие цены.
 const TON_SOURCES = [
-  ['okx', async () => Number((await httpJson('https://www.okx.com/api/v5/market/ticker?instId=TON-USDT')).data[0].last)],
-  ['bybit', async () => Number((await httpJson('https://api.bybit.com/v5/market/tickers?category=spot&symbol=TONUSDT')).result.list[0].lastPrice)],
-  ['gate', async () => Number((await httpJson('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=TON_USDT'))[0].last)],
-  ['kucoin', async () => Number((await httpJson('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=TON-USDT')).data.price)],
-  ['mexc', async () => Number((await httpJson('https://api.mexc.com/api/v3/ticker/price?symbol=TONUSDT')).price)],
-  ['binance', async () => Number((await httpJson('https://api.binance.com/api/v3/ticker/price?symbol=TONUSDT')).price)],
-  ['coinbase', async () => Number((await httpJson('https://api.coinbase.com/v2/prices/TON-USD/spot')).data.amount)],
+  ['okx', async () => Number((await httpJson('https://www.okx.com/api/v5/market/ticker?instId=GRAM-USDT')).data[0].last)],
+  ['bybit', async () => Number((await httpJson('https://api.bybit.com/v5/market/tickers?category=spot&symbol=GRAMUSDT')).result.list[0].lastPrice)],
+  ['gate', async () => Number((await httpJson('https://api.gateio.ws/api/v4/spot/tickers?currency_pair=GRAM_USDT'))[0].last)],
+  ['kucoin', async () => Number((await httpJson('https://api.kucoin.com/api/v1/market/orderbook/level1?symbol=GRAM-USDT')).data.price)],
+  ['mexc', async () => Number((await httpJson('https://api.mexc.com/api/v3/ticker/price?symbol=GRAMUSDT')).price)],
+  ['binance', async () => Number((await httpJson('https://api.binance.com/api/v3/ticker/price?symbol=GRAMUSDT')).price)],
+  ['coinbase', async () => Number((await httpJson('https://api.coinbase.com/v2/prices/GRAM-USD/spot')).data.amount)],
   ['coingecko', async () => (await httpJson('https://api.coingecko.com/api/v3/simple/price?ids=the-open-network&vs_currencies=usd'))['the-open-network'].usd],
 ];
 let tonCache = { v: null, at: 0 }, tonFailAt = 0;
@@ -83,13 +97,23 @@ async function getTon() {
   if (process.env.MARKET_TON_USDT_OVERRIDE) return Number(process.env.MARKET_TON_USDT_OVERRIDE);
   if (tonCache.v && Date.now() - tonCache.at < CACHE_MS) return tonCache.v;
   if (!tonCache.v && Date.now() - tonFailAt < 20000) return null;   // недавно все источники не ответили — не долбим их каждый запрос
-  for (const [name, fn] of TON_SOURCES) {
-    try {
-      const v = Number(await fn());
-      const jump = tonCache.v && Date.now() - tonCache.at < 6 * 3600 * 1000 && Math.abs(v / tonCache.v - 1) > 0.3;
-      if (Number.isFinite(v) && v > 0.05 && v < 200 && !jump) { tonCache = { v, at: Date.now() }; console.log(`[rates] TON ${name}: ${v}`); return v; }
-      console.warn(`[rates] TON ${name}: отклонено (${v})`);
-    } catch (e) { console.warn(`[rates] TON ${name} failed: ${e.message}`); }
+  const res = await Promise.allSettled(TON_SOURCES.map(([, fn]) => fn().then(Number)));
+  const ok = [];
+  res.forEach((r, i) => {
+    const name = TON_SOURCES[i][0];
+    if (r.status === 'fulfilled' && Number.isFinite(r.value) && r.value > 0.05 && r.value < 200) ok.push({ name, v: r.value });
+    else console.warn(`[rates] TON ${name}: ${r.status === 'rejected' ? 'failed: ' + r.reason.message : 'отклонено (' + r.value + ')'}`);
+  });
+  if (ok.length) {
+    const med = arr => { const q = [...arr].sort((x, y) => x - y), h = Math.floor(q.length / 2); return q.length % 2 ? q[h] : (q[h - 1] + q[h]) / 2; };
+    if (ok.length >= 3) {   // отбрасываем выбросы (например, устаревшая пара): цена дальше 20% от медианы не учитывается
+      const m0 = med(ok.map(x => x.v));
+      for (let i = ok.length - 1; i >= 0; i--) if (Math.abs(ok[i].v / m0 - 1) > 0.2) { console.warn(`[rates] TON ${ok[i].name}: выброс (${ok[i].v}), медиана ${m0}`); ok.splice(i, 1); }
+    }
+    const v = med(ok.map(x => x.v));   // медиана
+    const jump = tonCache.v && Date.now() - tonCache.at < 6 * 3600 * 1000 && Math.abs(v / tonCache.v - 1) > 0.3;
+    if (!jump) { tonCache = { v, at: Date.now() }; console.log(`[rates] TON ${v} — медиана: ${ok.map(x => x.name + ' ' + x.v).join(', ')}`); return v; }
+    console.warn(`[rates] TON: скачок отклонён (${v})`);
   }
   if (!tonCache.v) { tonFailAt = Date.now(); console.error('[rates] TON: ни один источник не ответил'); }
   return tonCache.v || null;
@@ -108,7 +132,8 @@ function sane(v) {
 async function getMarket(bot) {
   if (process.env.MARKET_RATE_OVERRIDE) return { rate: Number(process.env.MARKET_RATE_OVERRIDE), source: 'override' };
   if (cache.rate && Date.now() - cache.at < CACHE_MS) return cache;
-  for (const [name, fn] of SOURCES) {
+  const pin = process.env.MARKET_SOURCE, order = pin ? [...SOURCES.filter(s => s[0] === pin), ...SOURCES.filter(s => s[0] !== pin)] : SOURCES;
+  for (const [name, fn] of order) {
     try {
       const v = Number(await fn());
       if (sane(v)) { cache = { rate: v, at: Date.now(), source: name }; console.log(`[rates] ${name}: ${v.toFixed(2)}`); return cache; }
@@ -345,6 +370,16 @@ function register(d) {
       const adjust = Number(await getSetting(query, 'market_adjust', '0')) || 0;
       res.json({ market: m ? m.rate : null, source: m ? m.source : null, age_sec: m && m.at ? Math.round((Date.now() - m.at) / 1000) : null,
         adjust, spread: SPREAD, sell: m ? round2(m.rate + adjust - SPREAD) : null, override: !!process.env.MARKET_RATE_OVERRIDE });
+    }));
+    // Что отдаёт каждый источник прямо сейчас (с сервера, где работает бот)
+    app.get('/api/admin/rate/sources', adminMiddleware, wrap(async (req, res) => {
+      const timed = async fn => { const t = Date.now(); try { return { value: Number(await fn()), ms: Date.now() - t }; } catch (e) { return { error: e.message, ms: Date.now() - t }; } };
+      const [usdt, ton] = await Promise.all([
+        Promise.all(SOURCES.map(async ([name, fn]) => ({ name, ...(await timed(fn)) }))),
+        Promise.all(TON_SOURCES.map(async ([name, fn]) => ({ name, ...(await timed(fn)) }))),
+      ]);
+      const m = await getMarket(bot).catch(() => null), tonNow = await getTon().catch(() => null);
+      res.json({ usdt, ton, active: m ? { source: m.source, rate: m.rate } : null, ton_now: tonNow, pinned: process.env.MARKET_SOURCE || null });
     }));
     app.post('/api/admin/rate', adminMiddleware, wrap(async (req, res) => {
       const adjust = Number(req.body && req.body.adjust);
