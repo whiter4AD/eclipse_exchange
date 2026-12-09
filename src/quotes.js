@@ -3,6 +3,7 @@
 // для /api/exchange, /api/buy, /api/deposit и отзывов перекрываются этим модулем.
 const https = require('https');
 const promo = require('./promo');
+const activity = require('./activity');
 
 const BUY_MIN_RUB = Number(process.env.BUY_MIN_RUB) || 5000;   // минимальная сумма покупки, ₽
 const BUY_MARKUP = Number(process.env.BUY_MARKUP_RUB ?? 15);   // покупка за ₽: курс выше рыночного на 15 ₽
@@ -220,7 +221,8 @@ function register(d) {
   if (!historyStarted) {   // точка истории каждые 5 минут, независимо от посещаемости
     historyStarted = true;
     setTimeout(() => recordRate(query, bot), 8000).unref();
-    setInterval(() => recordRate(query, bot), 5 * 60 * 1000).unref();
+    setInterval(() => { if (activity.recent(30 * 60 * 1000)) recordRate(query, bot); }, 5 * 60 * 1000).unref();   // в простое базу не будим
+  activity.onWake(() => recordRate(query, bot));
   }
   const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); if (!res.headersSent) res.status(500).json({ error: 'Ошибка сервера' }); });
 
