@@ -326,6 +326,13 @@
         Отправить всем
       </button>
       <div class="broadcast-result" id="broadcast-result"></div>
+      <div id="bc-info" style="margin-top:12px;font-size:12px;color:var(--text3)"></div>
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;font-size:12px;color:var(--text2)">Импорт старых пользователей по ID</summary>
+        <div style="margin-top:8px;font-size:12px;color:var(--text3);line-height:1.5">Если база была пересоздана, вставьте Telegram ID прежних пользователей (через пробел, запятую или с новой строки). Они получат рассылки.</div>
+        <textarea id="import-ids" style="margin-top:8px" placeholder="123456789&#10;987654321"></textarea>
+        <button class="pm-btn" style="margin-top:8px" onclick="importUsers()">Импортировать</button>
+      </details>
     </div>
   </div>
 
@@ -358,6 +365,7 @@
     if (tab === 'users') loadUsers();
     if (tab === 'orders') ordStart(); else ordStop();
     if (tab === 'promos') loadPromos();
+    if (tab === 'broadcast') loadBroadcastInfo();
   }
 
   // ── Stats ───────────────────────────────────────────────────────────────────
@@ -640,6 +648,15 @@
     `;
   }
 
+  async function loadBroadcastInfo() {
+    const el = document.getElementById('bc-info');
+    try { const d = await api('GET', '/api/admin/broadcast-info'); el.textContent = `Получат рассылку: ${d.reachable} из ${d.total} в базе${d.stopped ? ` · остановили бота: ${d.stopped}` : ''}`; }
+    catch (e) { el.textContent = ''; }
+  }
+  async function importUsers() {
+    try { const d = await api('POST', '/api/admin/import-users', { ids: document.getElementById('import-ids').value }); document.getElementById('import-ids').value = ''; showToast(`Найдено ID: ${d.found}, добавлено новых: ${d.added}`, 'success'); loadBroadcastInfo(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
   async function sendBroadcast() {
     const message = document.getElementById('broadcast-text').value.trim();
     if (!message && !broadcastPhotoFile) { showToast('Введите сообщение или прикрепите фото', 'error'); return; }
@@ -667,7 +684,8 @@
         data = await api('POST', '/api/admin/broadcast', { message });
       }
 
-      result.textContent = `✅ Отправлено: ${data.sent} · Ошибок: ${data.failed}`;
+      result.textContent = data.started ? `✅ Рассылка запущена: ${data.total} получателей. Итог придёт в чат с ботом.` : `✅ Отправлено: ${data.sent} · Ошибок: ${data.failed}`;
+      loadBroadcastInfo();
       result.className = 'broadcast-result success';
       result.style.display = 'block';
       document.getElementById('broadcast-text').value = '';
