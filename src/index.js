@@ -11,6 +11,7 @@ const extras = require('./extras');
 const security = require('./security');
 const demo = require('./demo');
 const activity = require('./activity');
+const broadcast = require('./broadcast');
 const captcha = require('./captcha');
 
 const upload = multer({
@@ -99,6 +100,7 @@ async function initDB() {
   try { await query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS asset TEXT DEFAULT 'USDT'`); } catch(e) {}
   try { await query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS amount NUMERIC`); } catch(e) {}
   try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS agreed_at TIMESTAMPTZ`); } catch(e) {}
+  try { await query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bot_stopped INTEGER DEFAULT 0`); } catch(e) {}
   // единая реферальная наценка: приводим сохранённые значения к 2 %
   try { await query(`UPDATE users SET ref_delta=$1, ref_delta_type='percent' WHERE ref_code IS NOT NULL`, [REFERRAL_PERCENT]); } catch(e) {}
   await orders.initSchema(query);
@@ -169,7 +171,8 @@ async function upsertUser(tgUser) {
     ON CONFLICT (tg_id) DO UPDATE SET
       username=EXCLUDED.username,
       first_name=EXCLUDED.first_name,
-      last_name=EXCLUDED.last_name
+      last_name=EXCLUDED.last_name,
+      bot_stopped=0
     RETURNING *
   `, [tgUser.id, tgUser.username||null, tgUser.first_name||null, tgUser.last_name||null]);
   return res.rows[0];
@@ -709,38 +712,33 @@ app.post('/api/admin/block', adminMiddleware, wrap(async (req, res) => {
   res.json({ success:true });
 }));
 
+// Рассылка: всем, кто хоть раз запускал бота (кроме заблокированных администратором и тех, кто остановил бота)
+app.get('/api/admin/broadcast-info', adminMiddleware, wrap(async (req, res) => {
+  const r = await query("SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE blocked=0 AND COALESCE(bot_stopped,0)=0) AS reachable, COUNT(*) FILTER (WHERE COALESCE(bot_stopped,0)=1) AS stopped FROM users");
+  res.json({ total: Number(r.rows[0].total), reachable: Number(r.rows[0].reachable), stopped: Number(r.rows[0].stopped), running: broadcast.isRunning() });
+}));
+
 app.post('/api/admin/broadcast', adminMiddleware, wrap(async (req, res) => {
   const { message } = req.body;
   if (!message || message.trim().length<2) return res.status(400).json({ error:'Пустое сообщение' });
-  const users = await query("SELECT tg_id FROM users WHERE agreed=1 AND blocked=0");
-  let sent=0, failed=0;
-  for (const u of users.rows) {
-    try { await bot.sendMessage(u.tg_id, message, { parse_mode:'Markdown' }); sent++; }
-    catch(e) { failed++; }
-    await new Promise(r => setTimeout(r, 50));
-  }
-  res.json({ success:true, sent, failed });
+  const r = await broadcast.start({ query, bot, adminId: req.tgUser.id, kind: 'text', message });
+  res.json({ success:true, started:true, total:r.total });
 }));
 
 // POST /api/admin/broadcast-photo — рассылка с фото
 app.post('/api/admin/broadcast-photo', adminMiddleware, upload.single('photo'), wrap(async (req, res) => {
   const { message } = req.body;
   if (!req.file) return res.status(400).json({ error: 'Фото обязательно' });
+  const r = await broadcast.start({ query, bot, adminId: req.tgUser.id, kind: 'photo', message: message || '', photo: req.file.buffer });
+  res.json({ success: true, started: true, total: r.total });
+}));
 
-  const users = await query("SELECT tg_id FROM users WHERE agreed=1 AND blocked=0");
-  let sent = 0, failed = 0;
-
-  for (const u of users.rows) {
-    try {
-      await bot.sendPhoto(u.tg_id, req.file.buffer, {
-        caption: message || undefined,
-        parse_mode: message ? 'Markdown' : undefined,
-      });
-      sent++;
-    } catch(e) { failed++; }
-    await new Promise(r => setTimeout(r, 50));
-  }
-  res.json({ success: true, sent, failed });
+// Импорт старых пользователей по списку Telegram ID (если базу пришлось пересоздать): им тоже пойдут рассылки
+app.post('/api/admin/import-users', adminMiddleware, wrap(async (req, res) => {
+  const ids = [...new Set(String((req.body && req.body.ids) || '').split(/[\s,;]+/).filter(x => /^\d{5,15}$/.test(x)))].slice(0, 50000);
+  if (!ids.length) return res.status(400).json({ error: 'Не нашёл ни одного Telegram ID. Вставьте числа через пробел, запятую или с новой строки' });
+  const r = await query('INSERT INTO users (tg_id) SELECT unnest($1::bigint[]) ON CONFLICT (tg_id) DO NOTHING', [ids]);
+  res.json({ success: true, found: ids.length, added: r.rowCount });
 }));
 
 // Неизвестные /api-маршруты — JSON, а не страница приложения
